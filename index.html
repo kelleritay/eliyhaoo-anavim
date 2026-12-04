@@ -167,7 +167,7 @@ td:last-child{text-align:left;font-family:'JetBrains Mono',monospace;white-space
     <h3>דגמי משימה</h3>
     <div class="row"><label><input type="checkbox" id="solid"> הדגמים חוסמים את הרובוט</label></div>
     <div class="row"><label><input type="checkbox" id="editPins"> מצב עריכה: גרירת דגמים</label></div>
-    <p class="note">מיקומי הדגמים ותמונת השטיח מיובאים מ־<a href="https://github.com/mrubens/fll-practice">fll-practice</a> (רישיון MIT). שם הם נמדדו מקובץ קווי המתאר הרשמי של FIRST, דרך הפרויקט fll-sim. כל דגם מסומן כקופסת ההתנגשות שלו. אפשר לתקן בטבלה או בגרירה (במ״מ, מהפינה השמאלית התחתונה של השטיח).</p>
+    <p class="note">מיקומי הדגמים נמדדו ישירות מקובץ קווי המתאר הרשמי של העונה (Wireframe &amp; Grid), כל דגם כמלבן שתוחם את קו המתאר המודפס שלו. תמונת השטיח מ־<a href="https://github.com/mrubens/fll-practice">fll-practice</a>. אפשר לתקן בטבלה או בגרירה (במ״מ, מהפינה השמאלית התחתונה של השטיח).</p>
     <div id="pins"></div>
     <h3>תחנות עגינה (משימות 13–15)</h3><div id="docks"></div>
     <p class="note">שיוך התחנות (מכרה = למעלה מימין, חווה = במרכז, עיר = למטה) הוא קריאה של איור השטיח – אמתו מול סרטון סידור הזירה.</p>
@@ -194,22 +194,23 @@ const PORTS=['A','B','C','D','E','F'];
 
 /* ---------- missions (rulebook) ---------- */
 const MODELS=[
- {key: "m01", label: "01 סקר בעזרת רחפן", x: 897, y: 57, w: 68, h: 68, a: 0},
- {key: "m02", label: "02 זרעים נפצים", x: 633, y: 544, w: 62, h: 62, a: 0},
- {key: "m03", label: "03 להפוך את הסלע", x: 73, y: 667, w: 132, h: 66, a: 0},
- {key: "m04", label: "04 עלים ברי מזל", x: 94, y: 1046, w: 132, h: 132, a: 0},
- {key: "m05", label: "05 שורשים מתפרסים", x: 399, y: 1120, w: 42, h: 88, a: 0},
- {key: "m06", label: "06+07 חותכי העלים / תפטיר", x: 1563, y: 1028, w: 155, h: 124, a: 0},
- {key: "m08", label: "08+09 פלונטר / פלטפורמת מחקר", x: 574, y: 1073, w: 153, h: 128, a: 0},
- {key: "m10a", label: "10 בית גידול א", x: 767, y: 1090, w: 42, h: 47, a: 0},
- {key: "m10b", label: "10 בית גידול ב", x: 1109, y: 792, w: 36, h: 36, a: 0},
- {key: "m11", label: "11 חלון אל העבר", x: 1393, y: 582, w: 90, h: 90, a: 0},
- {key: "m12", label: "12 זקן היער", x: 1945, y: 762, w: 66, h: 66, a: 0},
- {key: "m12p", label: "12 יתד התמיכה", x: 1857, y: 496, w: 25, h: 60, a: 0},
- {key: "dFarm", label: "תחנת חווה", x: 1017, y: 647, w: 164, h: 117, a: 0, dock: "farm"},
- {key: "dCity", label: "תחנת עיר", x: 1279, y: 92, w: 204, h: 130, a: 0, dock: "city"},
- {key: "dMine", label: "תחנת מכרה", x: 1894, y: 1040, w: 95, h: 135, a: 0, dock: "mine"},
- {key: "m01s", label: "01 עמדת הרחפן", x: 1043, y: 233, w: 80, h: 80, a: 0}];
+ {key: "m01", label: "01 סקר בעזרת רחפן", x: 888, y: 57, w: 68, h: 68, a: 0},
+ {key: "m01c", label: "01 בסיס עגול", x: 1151, y: 57, w: 65, h: 64, a: 0},
+ {key: "m01s", label: "01 עמדת מפת LiDAR", x: 1053, y: 227, w: 73, h: 100, a: -59.8},
+ {key: "m02", label: "02 זרעים נפצים", x: 637, y: 541, w: 56, h: 57, a: 45},
+ {key: "m03", label: "03 להפוך את הסלע", x: 82, y: 659, w: 136, h: 65, a: 0},
+ {key: "m04", label: "04 עלים ברי מזל", x: 121, y: 1022, w: 131, h: 130, a: 0},
+ {key: "m05", label: "05 שורשים מתפרסים", x: 404, y: 1092, w: 40, h: 89, a: 0},
+ {key: "m06", label: "06+07 חותכי העלים / תפטיר", x: 1537, y: 1073, w: 155, h: 125, a: 0},
+ {key: "m08", label: "08+09 פלונטר / פלטפורמת מחקר", x: 578, y: 1071, w: 110, h: 131, a: -32.3},
+ {key: "m10a", label: "10 בית גידול א", x: 752, y: 1052, w: 41, h: 44, a: -31},
+ {key: "m10b", label: "10 בית גידול ב", x: 1043, y: 721, w: 40, h: 40, a: 45},
+ {key: "m11", label: "11 חלון אל העבר", x: 1406, y: 595, w: 77, h: 80, a: -45},
+ {key: "m12", label: "12 זקן היער", x: 1936, y: 758, w: 64, h: 64, a: 0},
+ {key: "m12p", label: "12 יתד התמיכה", x: 1936, y: 547, w: 24, h: 60, a: 0},
+ {key: "dFarm", label: "תחנת חווה", x: 1000, y: 628, w: 88, h: 137, a: 0, dock: "farm"},
+ {key: "dCity", label: "תחנת עיר", x: 1279, y: 93, w: 88, h: 137, a: 0, dock: "city"},
+ {key: "dMine", label: "תחנת מכרה", x: 1886, y: 1034, w: 89, h: 137, a: -44.9, dock: "mine"}];
 const rectPoly=m=>{const r=(m.a||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),hw=m.w/2,hh=m.h/2;return[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([px,py])=>[m.x+px*c-py*s,m.y+px*s+py*c])};
 const inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k};
 const DOCKN={mine:'מכרה',farm:'חווה',city:'עיר'};
@@ -274,8 +275,8 @@ const DEF={
  arena:{walls:true,solid:true,mat_w:2000,mat_h:1143,side:181,home_r:480,docks:{mine:15,farm:13,city:14}},
  noise:false, models:MODELS.map(m=>({...m})), score:{}, hand:6, cur:0, runs:[]};
 let S;
-function load(){try{const j=JSON.parse(localStorage.getItem('bioglow-sim-v3'));if(j&&j.robot)return j}catch(e){}return null}
-function save(){try{localStorage.setItem('bioglow-sim-v3',JSON.stringify(S))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem('bioglow-sim-v4'));if(j&&j.robot)return j}catch(e){}return null}
+function save(){try{localStorage.setItem('bioglow-sim-v4',JSON.stringify(S))}catch(e){}}
 function fresh(){const s=structuredClone(DEF);s.runs=[{name:'ריצה 1',side:'L',start:{x:260,y:160,h:0},code:TEMPLATE(s.robot),steps:[],miss:['m03','m04'],res:null}];s.score={'16a':6};return s}
 S=load()||fresh();
 const run=()=>S.runs[S.cur];
@@ -351,7 +352,7 @@ cv.addEventListener('pointerup',()=>{if(drag){drag=null;cv.style.cursor='grab';s
 new ResizeObserver(()=>{geo();draw()}).observe(cv);
 
 /* ---------- runs panel ---------- */
-const MK=MODELS.filter(m=>!m.dock&&m.solid!==false&&!['m01s','m12p'].includes(m.key)).map(m=>m.key);
+const MK=MODELS.filter(m=>!m.dock&&m.solid!==false&&!['m01s','m01c','m12p'].includes(m.key)).map(m=>m.key);
 function renderRuns(){$('#runs').innerHTML=S.runs.map((r,i)=>`<div class="run${i==S.cur?' on':''}" data-i="${i}"><b>${esc(r.name)}</b> <small>· ${r.side=='L'?'שמאל':'ימין'}${r.res?` · ${r.res.t.toFixed(1)} ש׳ · ${r.res.home?'חזר הביתה':'נשאר בחוץ'}`:''}</small>
  <div class="chips">${MK.map(k=>`<button data-k="${k}" class="${r.miss.includes(k)?'on':''}" title="${esc(S.models.find(m=>m.key==k)?.label||k)}">${k.slice(1,3)}${k=='m10a'?'א':k=='m10b'?'ב':''}</button>`).join('')}</div></div>`).join('');fillStart()}
 $('#runs').addEventListener('click',e=>{const d=e.target.closest('.run');if(!d)return;const i=+d.dataset.i,b=e.target.closest('button');
