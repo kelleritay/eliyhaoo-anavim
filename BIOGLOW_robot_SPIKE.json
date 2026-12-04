@@ -1,0 +1,113 @@
+{
+  "name": "BIOGLOW_SPIKE_base",
+  "shortDescription": "SPIKE driving base (BIOGLOW)",
+  "longDescription": "<p>SPIKE-like base. Wheel 5.6 cm, track 11.2 cm. Ports: A/B wheels, C/D arms, S1/S2 color (front, 11.5 cm ahead of axle), S3 gyro, S4 ultrasonic.</p>",
+  "longerDescription": "",
+  "thumbnail": "",
+  "bodyHeight": 4,
+  "bodyWidth": 10,
+  "bodyLength": 16,
+  "wheels": true,
+  "wheelDiameter": 5.6,
+  "wheelWidth": 0.8,
+  "wheelToBodyOffset": 0.2,
+  "bodyEdgeToWheelCenterY": 1,
+  "bodyEdgeToWheelCenterZ": 10.5,
+  "bodyMass": 1000,
+  "wheelMass": 200,
+  "casterMass": 0,
+  "caster": true,
+  "wheelFriction": 10,
+  "bodyFriction": 0,
+  "casterFriction": 0,
+  "color": "#3fc4b0",
+  "imageType": "all",
+  "imageURL": "",
+  "components": [
+    {
+      "type": "ColorSensor",
+      "position": [
+        -1.5,
+        -1,
+        9
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "options": null
+    },
+    {
+      "type": "ColorSensor",
+      "position": [
+        1.5,
+        -1,
+        9
+      ],
+      "rotation": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "options": null
+    },
+    {
+      "type": "GyroSensor",
+      "position": [
+        0,
+        2.5,
+        0
+      ],
+      "options": null
+    },
+    {
+      "type": "UltrasonicSensor",
+      "position": [
+        0,
+        2.5,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "options": null
+    },
+    {
+      "type": "ArmActuator",
+      "position": [
+        -3,
+        3,
+        6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "options": {
+        "armLength": 8,
+        "maxAngle": 180
+      }
+    },
+    {
+      "type": "ArmActuator",
+      "position": [
+        3,
+        3,
+        6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "options": {
+        "armLength": 8,
+        "maxAngle": 180
+      }
+    }
+  ]
+}
