@@ -1,0 +1,973 @@
+# BIOGLOW simulator engine - Pybricks-compatible subset.
+# Units: mm, seconds, degrees. Mat origin = bottom-left corner of the mat (team side),
+# x to the right, y toward the far wall. Heading 0 = facing the far wall, clockwise positive
+# (same sign as Pybricks: turn(90) turns right, imu.heading() grows clockwise).
+import math, random, sys, types, json
+
+DT = 0.01
+LINE_LIMIT = 4_000_000
+
+
+class SimEnd(Exception):
+    pass
+
+
+class World:
+    def __init__(self, cfg, lum, col, gw, gh):
+        self.cfg = cfg
+        self.lum, self.col, self.gw, self.gh = lum, col, gw, gh
+        self.mw, self.mh = cfg["mat_w"], cfg["mat_h"]
+        self.side = cfg["side"]
+        self.walls = cfg["walls"]
+        r = cfg["robot"]
+        self.R = r
+        s = cfg["start"]
+        nz = cfg["noise"]
+        self.rng = random.Random(nz.get("seed"))
+        on = nz.get("on")
+        g = lambda sd: self.rng.gauss(0, sd) if on else 0.0
+        self.x = s["x"] + g(2.0)
+        self.y = s["y"] + g(2.0)
+        self.h = s["h"] + g(0.5)
+        self.k_dist = 1 + g(0.006)          # wheel diameter / slip error
+        self.k_turn = 1 + g(0.02)           # wheel scrub error on encoder turns
+        self.drift = g(0.8)                 # deg of heading drift per metre without gyro
+        self.gyro_err = g(0.35)             # residual error per gyro turn
+        self.gyro_bias = g(0.015) if on else 0.0  # deg/s
+        self.noise_on = on
+        self.use_gyro = False
+        self.t = 0.0
+        self.enc_d = 0.0
+        self.enc_a = 0.0
+        self.imu_off = 0.0
+        self.wl = 0.0
+        self.wr = 0.0
+        self.dcmd = None
+        self.motors = {}
+        self.frames = []
+        self.events = []
+        self.contacts = set()
+        self.blocked = False
+        self.display = ""
+        self.last_frame = -1
+        self.speeds = dict(s_speed=300.0, s_acc=700.0, t_rate=150.0, t_acc=600.0)
+        self.limit = cfg.get("time_limit", 150)
+        self.record(force=True)
+
+    # ---------- logging ----------
+    def ev(self, kind, text):
+        self.events.append([round(self.t, 2), kind, text])
+
+    def record(self, force=False):
+        if force or self.t - self.last_frame >= 0.02 - 1e-9:
+            self.last_frame = self.t
+            self.frames.append([round(self.t, 3), round(self.x, 1), round(self.y, 1), round(self.h, 2),
+                                {p: round(m.ang, 1) for p, m in self.motors.items() if not m.drive}])
+
+    # ---------- geometry ----------
+    def fwd(self):
+        a = math.radians(self.h)
+        return math.sin(a), math.cos(a)
+
+    def to_world(self, fx, fy, x=None, y=None, h=None):
+        x = self.x if x is None else x
+        y = self.y if y is None else y
+        a = math.radians(self.h if h is None else h)
+        s, c = math.sin(a), math.cos(a)
+        # fx forward, fy to the right
+        return x + fx * s + fy * c, y + fx * c - fy * s
+
+    def corners(self, x, y, h, with_attach=True):
+        r = self.R
+        back = -r["axle_back"]
+        front = r["length"] - r["axle_back"]
+        hw = r["width"] / 2
+        pts = [(front, -hw), (front, hw), (back, hw), (back, -hw)]
+        out = [self.to_world(a, b, x, y, h) for a, b in pts]
+        if with_attach and r.get("attach_len", 0) > 0:
+            aw = r.get("attach_w", r["width"]) / 2
+            f2 = front + r["attach_len"]
+            out += [self.to_world(f2, -aw, x, y, h), self.to_world(f2, aw, x, y, h)]
+        return out
+
+    def poly(self, x, y, h):
+        r = self.R
+        back = -r["axle_back"]
+        front = r["length"] - r["axle_back"] + max(0, r.get("attach_len", 0))
+        hw = max(r["width"], r.get("attach_w", 0) if r.get("attach_len", 0) > 0 else 0) / 2
+        return [self.to_world(a, b, x, y, h) for a, b in [(front, -hw), (front, hw), (back, hw), (back, -hw)]]
+
+    def outside(self, pts):
+        x0 = -self.side if self.walls else -1e9
+        x1 = self.mw + self.side if self.walls else 1e9
+        for (px, py) in pts:
+            if self.walls and (px < x0 or px > x1 or py < 0 or py > self.mh):
+                return True
+        return False
+
+    # ---------- motion ----------
+    def apply(self, ds, dh_cmd):
+        """ds: commanded forward travel (mm), dh_cmd: commanded rotation (deg, cw)."""
+        self.enc_d += ds
+        self.enc_a += dh_cmd
+        tr = self.R["track"]
+        self.wl += ds + math.radians(dh_cmd) * tr / 2
+        self.wr += ds - math.radians(dh_cmd) * tr / 2
+        if self.use_gyro:
+            real_dh = dh_cmd
+        else:
+            real_dh = dh_cmd * self.k_turn + self.drift * abs(ds) / 1000.0
+        real_ds = ds * self.k_dist
+        nh = self.h + real_dh
+        mid = math.radians(self.h + real_dh / 2)
+        nx = self.x + real_ds * math.sin(mid)
+        ny = self.y + real_ds * math.cos(mid)
+        if self.walls and self.outside(self.corners(nx, ny, nh)):
+            if not self.blocked:
+                self.ev("wall", "פגיעה בקיר השולחן - הרובוט נתקע")
+            self.blocked = True
+            return
+        if self.cfg.get("solid"):
+            P = self.poly(nx, ny, nh)
+            for m in self.cfg["models"]:
+                if m.get("solid", True) and poly_poly(P, m["_poly"]) and not poly_poly(self.poly(self.x, self.y, self.h), m["_poly"]):
+                    if not self.blocked:
+                        self.ev("wall", "נתקע בדגם " + m["label"])
+                    self.blocked = True
+                    return
+        self.blocked = False
+        self.x, self.y, self.h = nx, ny, nh
+        if not self.walls:
+            if not (-self.side - 50 < self.x < self.mw + self.side + 50 and -50 < self.y < self.mh + 50):
+                self.ev("fall", "הרובוט נפל מהשולחן!")
+                self.record(force=True)
+                raise SimEnd("fall")
+
+    def contacts_check(self):
+        P = self.poly(self.x, self.y, self.h)
+        now = set()
+        for m in self.cfg["models"]:
+            if poly_poly(P, m["_poly"]):
+                now.add(m["key"])
+        for k in now - self.contacts:
+            m = next(mm for mm in self.cfg["models"] if mm["key"] == k)
+            self.ev("touch", "נגיעה בדגם " + m["label"])
+        self.contacts = now
+
+    def step(self, dt=DT):
+        if self.t >= self.limit:
+            self.ev("time", "הגבלת זמן: %d שניות" % self.limit)
+            raise SimEnd("time")
+        c = self.dcmd
+        if c is not None:
+            if c["kind"] == "vel":
+                self.apply(c["v"] * dt, c["w"] * dt)
+            else:
+                c["tau"] += dt
+                q = trap(c["Q"], c["v"], c["a"], c["tau"])
+                dq = q - c["q"]
+                c["q"] = q
+                if c["kind"] == "straight":
+                    self.apply(dq * c["sgn"], 0)
+                elif c["kind"] == "turn":
+                    if self.use_gyro:
+                        dq_eff = dq
+                    else:
+                        dq_eff = dq
+                    self.apply(0, dq_eff * c["sgn"])
+                elif c["kind"] == "curve":
+                    self.apply(dq * c["sgn"], math.degrees(dq / c["R"]) * c["tsgn"])
+                if q >= c["Q"] - 1e-9:
+                    if c["kind"] == "turn" and self.use_gyro and self.noise_on:
+                        self.h += self.gyro_err * 0.3
+                    self.dcmd = None
+        for m in self.motors.values():
+            if not m.drive:
+                m.step(dt)
+        self.t += dt
+        self.contacts_check()
+        self.record()
+
+    def run_until(self, done):
+        while not done():
+            self.step()
+
+    def wait(self, ms):
+        end = self.t + ms / 1000.0
+        while self.t < end - 1e-9:
+            self.step(min(DT, end - self.t))
+
+    # ---------- sensors ----------
+    def sample(self, fx, fy):
+        wx, wy = self.to_world(fx, fy)
+        if not (0 <= wx < self.mw and 0 <= wy < self.mh):
+            return 15, 0
+        gx = int(wx / self.mw * self.gw)
+        gy = int((self.mh - wy) / self.mh * self.gh)
+        gx = min(max(gx, 0), self.gw - 1)
+        gy = min(max(gy, 0), self.gh - 1)
+        i = gy * self.gw + gx
+        refl = 6 + self.lum[i] * 94 // 255
+        if self.noise_on:
+            refl += self.rng.randint(-2, 2)
+        return max(0, min(100, refl)), self.col[i]
+
+    def ray(self, fx, fy):
+        ox, oy = self.to_world(fx, fy)
+        dx, dy = self.fwd()
+        d = 0.0
+        while d < 2000:
+            px, py = ox + dx * d, oy + dy * d
+            if self.walls and (px < -self.side or px > self.mw + self.side or py < 0 or py > self.mh):
+                return int(d)
+            for m in self.cfg["models"]:
+                if point_in(m["_poly"], px, py):
+                    return int(d)
+            d += 4
+        return 2000
+
+    def heading(self):
+        return self.h - self.cfg["start"]["h"] + self.gyro_bias * self.t - self.imu_off
+
+
+def trap(Q, v, a, tau):
+    v = max(abs(v), 1e-6)
+    a = max(abs(a), 1e-6)
+    ta = v / a
+    da = 0.5 * a * ta * ta
+    if 2 * da > Q:
+        ta = math.sqrt(Q / a)
+        vp = a * ta
+        T = 2 * ta
+        if tau >= T:
+            return Q
+        if tau <= ta:
+            return 0.5 * a * tau * tau
+        r = T - tau
+        return Q - 0.5 * a * r * r
+    tc = (Q - 2 * da) / v
+    T = 2 * ta + tc
+    if tau >= T:
+        return Q
+    if tau <= ta:
+        return 0.5 * a * tau * tau
+    if tau <= ta + tc:
+        return da + v * (tau - ta)
+    r = T - tau
+    return Q - 0.5 * a * r * r
+
+
+def rect_poly(m):
+    a = math.radians(m.get("a", 0))
+    c, s_ = math.cos(a), math.sin(a)
+    hw, hh = m["w"] / 2, m["h"] / 2
+    return [(m["x"] + px * c - py * s_, m["y"] + px * s_ + py * c) for px, py in [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]]
+
+
+def point_in(P, x, y):
+    inside = False
+    n = len(P)
+    for i in range(n):
+        x1, y1 = P[i]
+        x2, y2 = P[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1 + 1e-12) + x1:
+            inside = not inside
+    return inside
+
+
+def poly_poly(A, B):
+    # separating axis theorem for convex polygons
+    for P in (A, B):
+        n = len(P)
+        for i in range(n):
+            x1, y1 = P[i]
+            x2, y2 = P[(i + 1) % n]
+            nx, ny = y1 - y2, x2 - x1
+            a = [nx * px + ny * py for px, py in A]
+            b = [nx * px + ny * py for px, py in B]
+            if max(a) < min(b) or max(b) < min(a):
+                return False
+    return True
+
+
+def poly_circle(P, cx, cy, r):
+    # point inside polygon?
+    inside = False
+    n = len(P)
+    for i in range(n):
+        x1, y1 = P[i]
+        x2, y2 = P[(i + 1) % n]
+        if (y1 > cy) != (y2 > cy) and cx < (x2 - x1) * (cy - y1) / (y2 - y1 + 1e-12) + x1:
+            inside = not inside
+    if inside:
+        return True
+    for i in range(n):
+        x1, y1 = P[i]
+        x2, y2 = P[(i + 1) % n]
+        dx, dy = x2 - x1, y2 - y1
+        L = dx * dx + dy * dy
+        t = 0 if L == 0 else max(0, min(1, ((cx - x1) * dx + (cy - y1) * dy) / L))
+        px, py = x1 + t * dx, y1 + t * dy
+        if (px - cx) ** 2 + (py - cy) ** 2 <= r * r:
+            return True
+    return False
+
+
+W = None
+ASYNC = [False]
+
+
+# ---------------- awaitables / scheduler ----------------
+class _Await:
+    def __init__(self, done, result=None):
+        self.done = done
+        self.result = result
+
+    def __await__(self):
+        while not self.done():
+            yield
+        return self.result() if callable(self.result) else self.result
+
+    def __iter__(self):
+        return self.__await__()
+
+
+def _action(start, done, wait=True, result=None):
+    start()
+    if ASYNC[0]:
+        if not wait:
+            return _Await(lambda: True, result)
+        return _Await(done, result)
+    if wait:
+        W.run_until(done)
+    return result() if callable(result) else result
+
+
+def _run_coro(coro):
+    ASYNC[0] = True
+    try:
+        while True:
+            try:
+                coro.send(None)
+            except StopIteration as e:
+                return e.value
+            W.step()
+    finally:
+        ASYNC[0] = False
+
+
+class _Multi:
+    def __init__(self, coros, race):
+        self.coros = list(coros)
+        self.race = race
+
+    def __await__(self):
+        n = len(self.coros)
+        res = [None] * n
+        pending = {i: (c.__await__() if not hasattr(c, "send") else c) for i, c in enumerate(self.coros)}
+        while pending:
+            for i in list(pending):
+                try:
+                    pending[i].send(None)
+                except StopIteration as e:
+                    res[i] = e.value
+                    del pending[i]
+                    if self.race:
+                        for g in pending.values():
+                            try:
+                                g.close()
+                            except Exception:
+                                pass
+                        return res
+            if pending:
+                yield
+        return res
+
+
+# ---------------- Pybricks API ----------------
+class _Const:
+    def __init__(self, name):
+        self.name = name
+
+    def __repr__(self):
+        return self.name
+
+    def __neg__(self):
+        return _Const("-" + self.name)
+
+
+class _Ns:
+    def __init__(self, name, items=()):
+        self._n = name
+        for it in items:
+            setattr(self, it, _Const(name + "." + it))
+
+    def __getattr__(self, k):
+        if k.startswith("__"):
+            raise AttributeError(k)
+        v = _Const(self._n + "." + k)
+        setattr(self, k, v)
+        return v
+
+
+Port = _Ns("Port", "ABCDEF")
+Direction = _Ns("Direction", ["CLOCKWISE", "COUNTERCLOCKWISE"])
+Stop = _Ns("Stop", ["HOLD", "BRAKE", "COAST", "NONE", "COAST_SMART", "BRAKE_SMART"])
+Axis = _Ns("Axis", "XYZ")
+Side = _Ns("Side", ["TOP", "BOTTOM", "LEFT", "RIGHT", "FRONT", "BACK"])
+Button = _Ns("Button", ["LEFT", "RIGHT", "CENTER", "BLUETOOTH"])
+Icon = _Ns("Icon", [])
+COLNAMES = ["NONE", "BLACK", "WHITE", "RED", "YELLOW", "GREEN", "BLUE", "VIOLET", "ORANGE", "CYAN", "MAGENTA", "GRAY", "BROWN"]
+Color = _Ns("Color", COLNAMES)
+_COLIDX = {0: Color.NONE, 1: Color.BLACK, 2: Color.WHITE, 3: Color.RED, 4: Color.YELLOW, 5: Color.GREEN, 6: Color.BLUE}
+
+
+def _pname(port):
+    return getattr(port, "name", str(port)).split(".")[-1]
+
+
+class Motor:
+    def __init__(self, port, positive_direction=None, gears=None, reset_angle=True, profile=None):
+        self.port = _pname(port)
+        self.drive = False
+        self.ang = 0.0
+        self.target = None
+        self.speed_v = 0.0
+        self.free = False
+        cfg = next((m for m in W.R.get("motors", []) if m["port"] == self.port), {})
+        self.lo = cfg.get("min", -1e9)
+        self.hi = cfg.get("max", 1e9)
+        self.name = cfg.get("name", "מנוע " + self.port)
+        self.stall = False
+        W.motors[self.port] = self
+
+    def _drive_angle(self):
+        tr = W.R["track"]
+        d = W.R["wheel_d"]
+        w = W.wl if self.port == W.R.get("left_port", "A") else W.wr
+        return w / (math.pi * d) * 360
+
+    def step(self, dt):
+        if self.target is not None:
+            diff = self.target - self.ang
+            mv = abs(self.speed_v) * dt
+            if abs(diff) <= mv:
+                self.ang = self.target
+                self.target = None
+            else:
+                self.ang += math.copysign(mv, diff)
+        elif self.free:
+            self.ang += self.speed_v * dt
+        if self.ang > self.hi or self.ang < self.lo:
+            self.ang = min(max(self.ang, self.lo), self.hi)
+            if not self.stall:
+                W.ev("stall", "%s נעצר בגבול המכני" % self.name)
+            self.stall = True
+            self.target = None
+            self.free = False
+        else:
+            self.stall = False
+
+    def angle(self):
+        if self.drive:
+            return int(self._drive_angle())
+        return int(round(self.ang))
+
+    def speed(self):
+        return int(self.speed_v)
+
+    def reset_angle(self, angle=0):
+        self.ang = angle
+
+    def run_angle(self, speed, rotation_angle, then=None, wait=True):
+        def st():
+            self.free = False
+            self.speed_v = abs(speed)
+            sgn = 1 if speed * rotation_angle >= 0 else -1
+            self.target = min(max(self.ang + sgn * abs(rotation_angle), self.lo), self.hi)
+        return _action(st, lambda: self.target is None, wait)
+
+    def run_target(self, speed, target_angle, then=None, wait=True):
+        def st():
+            self.free = False
+            self.speed_v = abs(speed)
+            self.target = min(max(target_angle, self.lo), self.hi)
+        return _action(st, lambda: self.target is None, wait)
+
+    def run_time(self, speed, time, then=None, wait=True):
+        end = W.t + time / 1000.0
+
+        def st():
+            self.target = None
+            self.free = True
+            self.speed_v = speed
+
+        def dn():
+            if W.t >= end - 1e-9:
+                self.free = False
+                return True
+            return False
+        return _action(st, dn, wait)
+
+    def run(self, speed):
+        self.target = None
+        self.free = True
+        self.speed_v = speed
+
+    def run_until_stalled(self, speed, then=None, duty_limit=None):
+        lim = self.hi if speed > 0 else self.lo
+        if abs(lim) > 1e8:
+            lim = self.ang + math.copysign(360, speed)
+
+        def st():
+            self.free = False
+            self.speed_v = abs(speed)
+            self.target = lim
+        return _action(st, lambda: self.target is None, True, lambda: int(self.ang))
+
+    def stop(self):
+        self.free = False
+        self.target = None
+
+    brake = stop
+
+    def hold(self):
+        self.stop()
+
+    def track_target(self, target_angle):
+        self.ang = min(max(target_angle, self.lo), self.hi)
+
+    def done(self):
+        return self.target is None and not self.free
+
+    def stalled(self):
+        return self.stall
+
+    def load(self):
+        return 0
+
+    def dc(self, duty):
+        self.run(duty * 10)
+
+    def __getattr__(self, k):
+        return _dummy(self.__class__.__name__ + "." + k)
+
+
+class DriveBase:
+    def __init__(self, left_motor, right_motor, wheel_diameter, axle_track):
+        for m in (left_motor, right_motor):
+            if isinstance(m, Motor):
+                m.drive = True
+        W.R["left_port"] = getattr(left_motor, "port", "A")
+        if abs(wheel_diameter - W.R["wheel_d"]) > 0.5 or abs(axle_track - W.R["track"]) > 0.5:
+            W.ev("info", "שימו לב: בקוד wheel=%s track=%s, בהגדרות הרובוט %s / %s" %
+                 (wheel_diameter, axle_track, W.R["wheel_d"], W.R["track"]))
+        # program values drive encoder conversion; real geometry comes from robot settings
+        W.k_dist *= W.R["wheel_d"] / wheel_diameter
+        W.k_turn *= axle_track / W.R["track"]
+
+    def settings(self, straight_speed=None, straight_acceleration=None, turn_rate=None, turn_acceleration=None):
+        s = W.speeds
+        if straight_speed is None and straight_acceleration is None and turn_rate is None and turn_acceleration is None:
+            return (s["s_speed"], s["s_acc"], s["t_rate"], s["t_acc"])
+        f = lambda v: v[0] if isinstance(v, (tuple, list)) else v
+        if straight_speed is not None:
+            s["s_speed"] = abs(f(straight_speed))
+        if straight_acceleration is not None:
+            s["s_acc"] = abs(f(straight_acceleration))
+        if turn_rate is not None:
+            s["t_rate"] = abs(f(turn_rate))
+        if turn_acceleration is not None:
+            s["t_acc"] = abs(f(turn_acceleration))
+
+    def _prof(self, kind, Q, sgn, v, a, **kw):
+        def st():
+            W.dcmd = dict(kind=kind, Q=abs(Q), sgn=sgn, v=v, a=a, tau=0.0, q=0.0, **kw)
+        return st
+
+    def straight(self, distance, then=None, wait=True):
+        s = W.speeds
+        return _action(self._prof("straight", distance, 1 if distance >= 0 else -1, s["s_speed"], s["s_acc"]),
+                       lambda: W.dcmd is None, wait)
+
+    def turn(self, angle, then=None, wait=True):
+        s = W.speeds
+        return _action(self._prof("turn", angle, 1 if angle >= 0 else -1, s["t_rate"], s["t_acc"]),
+                       lambda: W.dcmd is None, wait)
+
+    def curve(self, radius, angle, then=None, wait=True):
+        s = W.speeds
+        if radius == 0:
+            return self.turn(angle, then, wait)
+        dist = abs(radius) * math.radians(abs(angle))
+        return _action(self._prof("curve", dist, 1 if radius > 0 else -1, s["s_speed"], s["s_acc"],
+                                  R=abs(radius), tsgn=1 if angle >= 0 else -1),
+                       lambda: W.dcmd is None, wait)
+
+    def arc(self, radius, angle=None, distance=None, then=None, wait=True):
+        if angle is None and distance is not None:
+            angle = math.degrees(distance / radius) if radius else 0
+        return self.curve(radius, angle or 0, then, wait)
+
+    def drive(self, speed, turn_rate):
+        W.dcmd = dict(kind="vel", v=speed, w=turn_rate)
+
+    def stop(self):
+        W.dcmd = None
+
+    brake = stop
+
+    def distance(self):
+        return int(W.enc_d)
+
+    def angle(self):
+        return int(W.heading()) if W.use_gyro else int(W.enc_a)
+
+    def reset(self, distance=0, angle=0):
+        W.enc_d = distance
+        W.enc_a = angle
+
+    def state(self):
+        v = W.dcmd["v"] if W.dcmd and W.dcmd["kind"] == "vel" else 0
+        return (self.distance(), v, self.angle(), 0)
+
+    def done(self):
+        return W.dcmd is None
+
+    def stalled(self):
+        return W.blocked
+
+    def use_gyro(self, use_gyro):
+        W.use_gyro = bool(use_gyro)
+
+    def __getattr__(self, k):
+        return _dummy("DriveBase." + k)
+
+
+GyroDriveBase = DriveBase
+
+
+class ColorSensor:
+    def __init__(self, port):
+        self.port = _pname(port)
+        cfg = next((s for s in W.R.get("sensors", []) if s["port"] == self.port), None)
+        if cfg is None:
+            W.ev("info", "חיישן צבע ב-Port.%s לא מוגדר במיקום ברובוט - משתמשים במרכז החזית" % self.port)
+            cfg = {"fx": W.R["length"] - W.R["axle_back"] - 10, "fy": 0}
+        self.fx, self.fy = cfg["fx"], cfg["fy"]
+
+    def _s(self):
+        if not ASYNC[0]:
+            W.step(0.002)
+        return W.sample(self.fx, self.fy)
+
+    def reflection(self):
+        return int(self._s()[0])
+
+    def color(self, surface=True):
+        return _COLIDX.get(self._s()[1], Color.NONE)
+
+    def hsv(self, surface=True):
+        r, c = self._s()
+        return (0, 0, r)
+
+    def ambient(self):
+        return 40
+
+    def detectable_colors(self, colors=None):
+        return list(_COLIDX.values())
+
+    def lights(self):
+        return _dummy("lights")
+
+    def __getattr__(self, k):
+        return _dummy("ColorSensor." + k)
+
+
+class UltrasonicSensor:
+    def __init__(self, port):
+        self.port = _pname(port)
+        cfg = next((s for s in W.R.get("sensors", []) if s["port"] == self.port), None) or \
+            {"fx": W.R["length"] - W.R["axle_back"], "fy": 0}
+        self.fx, self.fy = cfg["fx"], cfg["fy"]
+
+    def distance(self):
+        if not ASYNC[0]:
+            W.step(0.002)
+        return W.ray(self.fx, self.fy)
+
+    def presence(self):
+        return False
+
+    def __getattr__(self, k):
+        return _dummy("UltrasonicSensor." + k)
+
+
+class ForceSensor:
+    def __init__(self, port):
+        pass
+
+    def pressed(self, force=3):
+        return False
+
+    def touched(self):
+        return False
+
+    def force(self):
+        return 0
+
+    def distance(self):
+        return 0
+
+
+class _IMU:
+    def heading(self):
+        return W.heading()
+
+    def reset_heading(self, angle=0):
+        W.imu_off = W.heading() + W.imu_off - angle
+
+    def tilt(self):
+        return (0, 0)
+
+    def ready(self):
+        return True
+
+    def stationary(self):
+        return W.dcmd is None
+
+    def angular_velocity(self, axis=None):
+        return 0 if axis is not None else (0, 0, 0)
+
+    def __getattr__(self, k):
+        return _dummy("imu." + k)
+
+
+class _Display:
+    def _show(self, v):
+        W.display = str(v)
+        W.ev("disp", "תצוגה: %s" % v)
+
+    def text(self, text, on=500, off=50):
+        self._show(text)
+
+    def number(self, number):
+        self._show(number)
+
+    def char(self, char):
+        self._show(char)
+
+    def __getattr__(self, k):
+        return _dummy("display." + k)
+
+
+class _Speaker:
+    def beep(self, frequency=500, duration=100):
+        if ASYNC[0]:
+            end = W.t + duration / 1000.0
+            return _Await(lambda: W.t >= end)
+        W.wait(duration)
+
+    def __getattr__(self, k):
+        return _dummy("speaker." + k)
+
+
+class _Buttons:
+    def pressed(self):
+        return set()
+
+
+class PrimeHub:
+    def __init__(self, top_side=None, front_side=None, broadcast_channel=None, observe_channels=None):
+        self.imu = _IMU()
+        self.display = _Display()
+        self.speaker = _Speaker()
+        self.buttons = _Buttons()
+        self.light = _Quiet()
+        self.system = _dummy("system")
+        self.battery = _dummy("battery")
+
+    def __getattr__(self, k):
+        return _dummy("hub." + k)
+
+
+InventorHub = EssentialHub = TechnicHub = PrimeHub
+
+_warned = set()
+
+
+class _Quiet:
+    def __getattr__(self, k):
+        if k.startswith("__"):
+            raise AttributeError(k)
+        return lambda *a, **kw: None
+
+
+class _Out:
+    def __init__(self):
+        self.buf = ""
+
+    def write(self, s):
+        self.buf += s
+        while "\n" in self.buf:
+            line, self.buf = self.buf.split("\n", 1)
+            W.ev("print", line)
+
+    def flush(self):
+        pass
+
+
+class _Dummy:
+    def __init__(self, n):
+        self._n = n
+
+    def __call__(self, *a, **k):
+        if self._n not in _warned:
+            _warned.add(self._n)
+            W.ev("info", "פקודה לא נתמכת בסימולטור (מדלגים): " + self._n)
+        return _Dummy(self._n)
+
+    def __getattr__(self, k):
+        if k.startswith("__"):
+            raise AttributeError(k)
+        return _Dummy(self._n + "." + k)
+
+    def __bool__(self):
+        return False
+
+
+def _dummy(n):
+    return _Dummy(n)
+
+
+def wait(time):
+    if ASYNC[0]:
+        end = W.t + time / 1000.0
+        return _Await(lambda: W.t >= end - 1e-9)
+    W.wait(time)
+
+
+class StopWatch:
+    def __init__(self):
+        self.t0 = W.t
+        self.p = None
+
+    def time(self):
+        return int(((self.p if self.p is not None else W.t) - self.t0) * 1000)
+
+    def reset(self):
+        self.t0 = W.t
+
+    def pause(self):
+        self.p = W.t
+
+    def resume(self):
+        if self.p is not None:
+            self.t0 += W.t - self.p
+            self.p = None
+
+
+def multitask(*coros, race=False):
+    return _Multi(coros, race)
+
+
+def run_task(coro):
+    return _run_coro(coro)
+
+
+def hub_menu(*opts):
+    return opts[0] if opts else None
+
+
+def _install_modules():
+    def mod(name, **items):
+        m = types.ModuleType(name)
+        for k, v in items.items():
+            setattr(m, k, v)
+        m.__getattr__ = lambda k: _dummy(name + "." + k)
+        sys.modules[name] = m
+        return m
+    pb = mod("pybricks", version=("sim", "3.6", "BIOGLOW"))
+    mod("pybricks.hubs", PrimeHub=PrimeHub, InventorHub=InventorHub, EssentialHub=EssentialHub, TechnicHub=TechnicHub)
+    mod("pybricks.pupdevices", Motor=Motor, ColorSensor=ColorSensor, UltrasonicSensor=UltrasonicSensor,
+        ForceSensor=ForceSensor)
+    mod("pybricks.parameters", Port=Port, Direction=Direction, Stop=Stop, Color=Color, Axis=Axis, Side=Side,
+        Button=Button, Icon=Icon)
+    mod("pybricks.robotics", DriveBase=DriveBase, GyroDriveBase=GyroDriveBase)
+    mod("pybricks.tools", wait=wait, StopWatch=StopWatch, multitask=multitask, run_task=run_task,
+        hub_menu=hub_menu)
+    for sub in ("hubs", "pupdevices", "parameters", "robotics", "tools"):
+        setattr(pb, sub, sys.modules["pybricks." + sub])
+    import math as _m, random as _r
+    sys.modules["umath"] = _m
+    sys.modules["urandom"] = _r
+    sys.modules["usys"] = sys
+
+
+def run_program(code, cfg_json, lum, col, gw, gh):
+    global W
+    cfg = json.loads(cfg_json)
+    for m in cfg["models"]:
+        m["_poly"] = rect_poly(m)
+    W = World(cfg, lum, col, gw, gh)
+    ASYNC[0] = False
+    _warned.clear()
+    _install_modules()
+    count = [0]
+
+    def tracer(frame, event, arg):
+        if event == "line" and frame.f_code.co_filename == "<robot>":
+            count[0] += 1
+            if count[0] > LINE_LIMIT:
+                raise SimEnd("loop")
+        return tracer
+
+    status = "ok"
+    err = None
+    old_out = sys.stdout
+    sys.stdout = _Out()
+    sys.settrace(tracer)
+    try:
+        g = {"__name__": "__main__"}
+        exec(compile(code, "<robot>", "exec"), g)
+    except SimEnd as e:
+        status = str(e)
+        if status == "loop":
+            W.ev("error", "לולאה בלי סוף? התוכנית רצה יותר מדי שורות בלי שהזמן מתקדם (הוסיפו wait)")
+    except SyntaxError as e:
+        status = "error"
+        err = "שגיאת תחביר בשורה %s: %s" % (e.lineno, e.msg)
+    except Exception as e:
+        status = "error"
+        tb = e.__traceback__
+        line = None
+        while tb is not None:
+            if tb.tb_frame.f_code.co_filename == "<robot>":
+                line = tb.tb_lineno
+            tb = tb.tb_next
+        err = "שגיאה%s: %s: %s" % (" בשורה %d" % line if line else "", type(e).__name__, e)
+    finally:
+        sys.settrace(None)
+        sys.stdout = old_out
+        ASYNC[0] = False
+    if err:
+        W.ev("error", err)
+    W.record(force=True)
+    home = in_home(W, cfg)
+    return json.dumps({"frames": W.frames, "events": W.events, "status": status, "t": round(W.t, 2),
+                       "home": home, "end": [W.x, W.y, W.h], "display": W.display,
+                       "motors": {p: m.name for p, m in W.motors.items() if not m.drive}})
+
+
+def in_home(w, cfg):
+    """Is the whole robot footprint inside a home area (launch quarter-circle or side storage strip)?"""
+    R = cfg["home_r"]
+    pts = w.poly(w.x, w.y, w.h)
+
+    def inside(px, py):
+        if px < 0 or px > w.mw:
+            return True  # side strips belong to home
+        if math.hypot(px, py) <= R or math.hypot(px - w.mw, py) <= R:
+            return True
+        return False
+    return all(inside(px, py) for px, py in pts)

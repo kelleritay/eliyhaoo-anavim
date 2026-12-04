@@ -1,8 +1,17 @@
 # 🌿 BIOGLOW · אליהו ענבים · שמיר
 
-סימולטור לשולחן משחק הרובוט של עונת BIOGLOW ב-GearsBot. אפשר לתכנן ריצות גם בלי הלוח.
+## ⭐ הסימולטור שלנו: קוד Pybricks של SPIKE, בלי שינויים
 
-## ▶ פותחים בלחיצה
+### [▶ פתיחת הסימולטור](https://kelleritay.github.io/eliyhaoo-anavim/)
+
+- מדביקים את קוד ה-Python מאפליקציית Pybricks כמו שהוא. אם בונים בבלוקים, מעתיקים את הקוד שהאפליקציה מייצרת.
+- השולחן בקנה מידה אמיתי, ודגמי המשימה מסומנים לפי קווי המתאר שמודפסים על השטיח.
+- הסימולטור רושם ביומן נגיעות בדגמים ופגיעות בקיר. יש בו גם מחשבון ניקוד ותכנון מקצה של 2:30.
+- העבודה נשמרת בדפדפן של כל ילד. כדי להעביר עבודה למחשב אחר משתמשים ב"ייצוא/ייבוא" בלשונית "זירה".
+
+---
+
+## GearsBot: תלת־ממד ופיזיקה (קוד בגרסת EV3, צריך להמיר)
 
 ### [🟥 שולחן BIOGLOW · התחלה משמאל](https://gears.aposteriori.com.sg/index.html?worldJSON=https%3A%2F%2Fraw.githubusercontent.com%2Fkelleritay%2Feliyhaoo-anavim%2Fmain%2FBIOGLOW_world_left.json&robotJSON=https%3A%2F%2Fraw.githubusercontent.com%2Fkelleritay%2Feliyhaoo-anavim%2Fmain%2FBIOGLOW_robot_SPIKE.json)
 
