@@ -9,69 +9,94 @@
 <style>
 /* VOICE: a training bench for 12-year-old engineers – direct, calm, exact.
    IDEA: the competition table seen from above at night, models glowing like bioluminescent fungi.
-   PICTURE: the real BIOGLOW mat at true scale, robot + traces drawn on it, filling the first screen.
+   PICTURE: the real BIOGLOW mat at true scale, robot, sensor spots and paths drawn on it.
    COLOUR/TYPE: deep canopy green ground, glow-teal + fungus-magenta accents; Rubik titles, Heebo text, JetBrains Mono code.
-   LAYOUT: table first and widest, tool panel beside it (stacks under 980px), log + playback under the table. */
-:root{color-scheme:light dark;--bg:light-dark(#eef4ef,#0b1611);--panel:light-dark(#ffffff,#12221a);--line:light-dark(#cfdcd3,#24392d);--ink:light-dark(#0f241a,#e6f3ea);--mut:light-dark(#4b6356,#93ae9f);--glow:light-dark(#0b8f7c,#3fe0c5);--fun:light-dark(#b02fa6,#e46ad9);--warn:#e0a52b;--bad:#e5484d;--table:light-dark(#2a2f2c,#050806)}
+   LAYOUT: table first and widest with its controls and live readouts under it; one tool panel beside it (stacks under 1000px). */
+:root{color-scheme:light dark;--bg:light-dark(#eef4ef,#0b1611);--panel:light-dark(#ffffff,#12221a);--line:light-dark(#cfdcd3,#24392d);--ink:light-dark(#0f241a,#e6f3ea);--mut:light-dark(#4b6356,#93ae9f);--glow:light-dark(#0b8f7c,#3fe0c5);--fun:light-dark(#b02fa6,#e46ad9);--warn:light-dark(#a86d00,#e0a52b);--bad:#e5484d;--ok:light-dark(#18864b,#4ade80);--table:light-dark(#2a2f2c,#050806)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Rubik,Heebo,sans-serif;margin:0;line-height:1.1}
+h1,h2,h3{font-family:Rubik,Heebo,sans-serif;margin:0;line-height:1.15}
 button,select,input,textarea{font:inherit;color:inherit}
-button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:6px 14px;cursor:pointer}
 button:hover{border-color:var(--glow)}button.pri{background:var(--glow);color:#03140e;border-color:var(--glow);font-weight:700}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--fun);outline-offset:2px}
-input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:4px 8px;font-size:16px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--fun);outline-offset:2px}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:4px 8px;font-size:16px}
 input[type=number]{width:5.5em;direction:ltr;text-align:right}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--glow)}
+.note{font-size:14px;color:var(--mut);margin:6px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;padding:14px max(2vw,14px) 10px}
+header{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;justify-content:space-between;padding:14px max(2vw,14px) 10px}
 header h1{font-size:clamp(24px,3vw,34px)}header h1 b{color:var(--glow)}
 header p{margin:0;color:var(--mut);font-size:14px}
 #py{font-size:14px;color:var(--mut)}#py.ok{color:var(--glow)}
 </style>
 <header>
   <div><h1>סימולטור <b>BIOGLOW</b> · שמיר</h1>
-  <p>שולחן משחק הרובוט בקנה מידה אמיתי · קוד Pybricks · ניקוד לפי מדריך משחק הרובוט</p></div>
-  <span id="py">טוען את מנוע הפייתון…</span>
+  <p>שולחן משחק הרובוט בקנה מידה אמיתי · מריצים את קוד ה-Pybricks של הרובוט כמו שהוא</p></div>
+  <span id="py" role="status">טוען את מנוע הפייתון… (בפעם הראשונה זה לוקח כחצי דקה)</span>
 </header>
 
 <style>
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;padding:0 max(2vw,14px) 24px;align-items:start}
-@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.stage{background:var(--table);border-radius:14px;padding:6px;position:relative}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:14px;padding:0 max(2vw,14px) 28px;align-items:start}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--table);border-radius:14px;padding:6px}
 #cv{display:block;width:100%;touch-action:none;border-radius:8px;cursor:grab}
-.hud{position:absolute;top:12px;left:14px;direction:rtl;background:#000a;color:#e6f3ea;border-radius:8px;padding:4px 10px;font-size:14px;pointer-events:none;white-space:pre-line}
+.hint{font-size:13px;color:var(--mut);margin:6px 2px 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.bar input[type=range]{flex:1 1 200px;accent-color:var(--glow)}
-.time{font:600 16px 'JetBrains Mono',monospace;direction:ltr;min-width:7.5em;text-align:center}
-.res{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.pill{border-radius:999px;padding:3px 12px;font-size:14px;border:1px solid var(--line);background:var(--panel)}
-.pill.g{border-color:var(--glow);color:var(--glow)}.pill.b{border-color:var(--bad);color:var(--bad)}.pill.w{border-color:var(--warn);color:var(--warn)}
-#log{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:230px;overflow:auto;font-size:14px}
-#log div{display:flex;gap:10px;padding:5px 12px;border-bottom:1px solid var(--line);cursor:pointer}
-#log div:hover{background:color-mix(in srgb,var(--glow) 10%,transparent)}
-#log span:first-child{font-family:'JetBrains Mono',monospace;direction:ltr;color:var(--mut);flex:none;width:4.2em}
-#log .error{color:var(--bad)}#log .wall,#log .fall,#log .stall{color:var(--warn)}#log .touch{color:var(--fun)}
-.empty{padding:12px;color:var(--mut)}
+.bar input[type=range]{flex:1 1 180px;accent-color:var(--glow);min-height:40px;direction:ltr}
+.time{font:600 16px 'JetBrains Mono',monospace;direction:ltr;min-width:6.5em;text-align:center}
+.bar label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 </style>
 <div class="wrap">
 <main>
-  <div class="stage"><canvas id="cv" aria-label="שולחן משחק הרובוט"></canvas><div class="hud" id="hud"></div></div>
+  <div class="stage"><canvas id="cv" aria-label="שולחן משחק הרובוט"></canvas></div>
+  <p class="hint" id="hint">לפני ההרצה: גוררים את הרובוט כדי להזיז אותו, וגוררים את העיגול הסגול שלפניו כדי לסובב (עם Shift: קפיצות של 15°).</p>
   <div class="bar">
-    <button class="pri" id="runBtn" disabled>▶ הרצה</button>
-    <button id="playBtn">⏯</button>
+    <button class="pri" id="runBtn" disabled title="Ctrl+Enter">▶ הרצה</button>
+    <button id="playBtn" aria-label="ניגון או עצירה">⏯</button>
     <input type="range" id="scrub" min="0" max="0" step="0.01" value="0" aria-label="ציר זמן">
     <span class="time" id="tm">0.0 s</span>
-    <select id="spd" aria-label="מהירות ניגון"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
-    <button id="scatterBtn" disabled title="מריץ 5 פעמים עם רעש של העולם האמיתי ומראה את הפיזור">×5 פיזור</button>
-    <button id="clearBtn">ניקוי עקבות</button>
+    <label>מהירות <select id="spd"><option value="0.5">×½</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select></label>
+    <button id="stabBtn" disabled title="מריץ את אותה תוכנית 5 פעמים עם הסטיות הקטנות של רובוט אמיתי">בדיקת יציבות</button>
+    <button id="clearBtn">ניקוי מסלולים</button>
   </div>
+
+<style>
+.res{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{border-radius:999px;padding:4px 12px;font-size:14px;border:1px solid var(--line);background:var(--panel)}
+.pill.g{border-color:var(--ok);color:var(--ok)}.pill.b{border-color:var(--bad);color:var(--bad)}.pill.w{border-color:var(--warn);color:var(--warn)}
+.errbox{display:none;margin-top:10px;border:1px solid var(--bad);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+.errbox.on{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.read{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.card small{display:block;color:var(--mut);font-size:13px}
+.card b{font:700 20px/1.2 Rubik,sans-serif;direction:ltr;unicode-bidi:isolate}
+.card .sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #0006;vertical-align:-2px;margin-inline-start:6px}
+.chartbox{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.chartbox .lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut)}
+.chartbox .lg i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-inline-end:4px}
+#chart{display:block;width:100%;height:110px;cursor:pointer;direction:ltr}
+#log{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;max-height:220px;overflow:auto;font-size:14px}
+#log div{display:flex;gap:10px;padding:6px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+#log div:hover{background:color-mix(in srgb,var(--glow) 10%,transparent)}
+#log span:first-child{font-family:'JetBrains Mono',monospace;direction:ltr;color:var(--mut);flex:none;width:4.2em}
+#log .error{color:var(--bad)}#log .wall,#log .fall,#log .stall,#log .time{color:var(--warn)}#log .touch{color:var(--fun)}
+.empty{padding:12px;color:var(--mut)}
+</style>
+  <div class="errbox" id="errbox" role="alert"><span id="errtxt"></span><button id="errJump">הצג את השורה בקוד</button></div>
   <div class="res" id="res"></div>
-  <div id="log"><div class="empty">הריצו תוכנית כדי לראות כאן את יומן האירועים: נגיעות בדגמים, פגיעות בקיר, הדפסות ושגיאות. לחיצה על שורה קופצת לרגע הזה.</div></div>
+  <div class="read" id="read" aria-live="off"></div>
+  <div class="chartbox" id="chartbox" hidden>
+    <div class="lg"><span>מה חיישני הצבע ראו לאורך הריצה (אור מוחזר 0–100). לחיצה על הגרף קופצת לרגע הזה.</span><span id="lg"></span></div>
+    <canvas id="chart"></canvas>
+  </div>
+  <div id="log"><div class="empty">כאן יופיע יומן הריצה: נגיעות בדגמים, פגיעות בקיר, print מהקוד ושגיאות. לחיצה על שורה קופצת לרגע הזה.</div></div>
 </main>
 
 <style>
@@ -80,115 +105,136 @@ aside{background:var(--panel);border:1px solid var(--line);border-radius:14px;ov
 .tabs button{border:0;border-radius:0;flex:1 0 auto;background:none;border-bottom:3px solid transparent;font-weight:500}
 .tabs button[aria-selected=true]{border-bottom-color:var(--glow);color:var(--glow)}
 .pane{padding:14px;display:none}.pane.on{display:block}
-.pane h3{font-size:17px;margin:14px 0 8px}.pane h3:first-child{margin-top:0}
+.pane h3{font-size:17px;margin:16px 0 8px}.pane h3:first-child{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
 .row label{display:flex;gap:6px;align-items:center;font-size:15px}
-.note{font-size:13px;color:var(--mut);margin:6px 0}
-textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.5 'JetBrains Mono',monospace;direction:ltr;text-align:left;tab-size:4;resize:vertical}
-#code{min-height:340px}
-.runs{display:grid;gap:6px}
-.run{border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
-.run.on{border-color:var(--glow);box-shadow:0 0 0 1px var(--glow) inset}
-.run b{font-family:Rubik}.run small{color:var(--mut)}
-.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.chips button{min-height:30px;padding:2px 8px;font-size:13px;border-radius:999px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--glow);color:#03140e;font-weight:700}
+details{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
+summary{cursor:pointer;font-weight:500;min-height:30px;display:flex;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{min-height:36px;padding:2px 10px;font-size:14px;border-radius:999px;position:relative}
 .chips button.on{background:var(--fun);border-color:var(--fun);color:#fff}
+.chips button.hit::after{content:"✓";position:absolute;top:-7px;left:-5px;background:var(--ok);color:#03140e;border-radius:50%;width:18px;height:18px;font:700 12px/18px Heebo;text-align:center}
+.chips button.miss{outline:2px solid var(--bad);outline-offset:1px}
+.ed{display:grid;grid-template-columns:auto minmax(0,1fr);direction:ltr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.ed pre{margin:0;padding:10px 6px 10px 10px;font:14px/1.5 'JetBrains Mono',monospace;color:var(--mut);text-align:right;user-select:none;overflow:hidden;border-right:1px solid var(--line);min-width:3em}
+.ed textarea{border:0;border-radius:0;min-height:360px;padding:10px;font:14px/1.5 'JetBrains Mono',monospace;background:transparent;resize:vertical;white-space:pre;overflow:auto;tab-size:4;width:100%;text-align:left;outline:none}
+textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.5 'JetBrains Mono',monospace;direction:ltr;text-align:left}
 .steps>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px dashed var(--line);padding:6px 0}
-.steps .x{min-height:32px;padding:0 10px}
-table{width:100%;border-collapse:collapse;font-size:14px}td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
-td:last-child{text-align:left;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.x{min-height:34px;padding:0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:start}
+th{font-weight:500;color:var(--mut);font-size:13px}
+td.n{text-align:left;font-family:'JetBrains Mono',monospace;white-space:nowrap}
 .mh td{background:color-mix(in srgb,var(--glow) 12%,transparent);font-weight:700;font-family:Rubik}
 .big{font:700 clamp(36px,5vw,52px)/1 Rubik;color:var(--glow)}
+.tbar{display:flex;height:28px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:8px 0;direction:rtl}
+.tbar span{display:flex;align-items:center;justify-content:center;font-size:12px;color:#03140e;white-space:nowrap;overflow:hidden}
+.scroll{overflow-x:auto}
+#scoreT td:last-child{text-align:left;font-family:'JetBrains Mono',monospace;white-space:nowrap}
 </style>
 <aside>
   <div class="tabs" role="tablist">
-    <button role="tab" data-t="runs" aria-selected="true">ריצות</button>
-    <button role="tab" data-t="code">קוד</button>
+    <button role="tab" data-t="run" aria-selected="true">ריצה</button>
+    <button role="tab" data-t="match">מקצה</button>
     <button role="tab" data-t="robot">רובוט</button>
-    <button role="tab" data-t="arena">זירה</button>
+    <button role="tab" data-t="arena">שולחן</button>
     <button role="tab" data-t="score">ניקוד</button>
   </div>
 
-  <section class="pane on" id="p-runs">
-    <h3>איך מתחילים</h3>
-    <ol class="note" style="font-size:14px;padding-inline-start:1.2em;margin:4px 0 10px">
-      <li>בלשונית <b>רובוט</b> בוחרים את הרובוט שלכם ומתקנים את קוטר הגלגל והמרחק בין הגלגלים.</li>
-      <li>בלשונית <b>קוד</b> מדביקים את הקוד מאפליקציית Pybricks. בבלוקים מעתיקים את הקוד שהאפליקציה מציגה.</li>
-      <li>גוררים את הרובוט לנקודת ההתחלה ולוחצים <b>▶ הרצה</b>. <b>×5 פיזור</b> מראה כמה הריצה יציבה.</li>
-    </ol>
-    <h3>תוכנית המקצה</h3>
-    <p class="note">כל ריצה = שיגור אחד מאזור שיגור. גררו את הרובוט על השולחן כדי לקבוע נקודת התחלה, וגררו את הנקודה הסגולה שלפניו כדי לסובב.</p>
-    <div class="runs" id="runs"></div>
-    <div class="row"><button id="addRun">+ ריצה חדשה</button><button id="dupRun">שכפול</button><button id="delRun">מחיקה</button></div>
+  <section class="pane on" id="p-run">
     <div class="row">
-      <label>צד <select id="side"><option value="L">שמאל (אדום)</option><option value="R">ימין (כחול)</option></select></label>
-      <label>x <input type="number" id="sx"></label><label>y <input type="number" id="sy"></label><label>כיוון° <input type="number" id="sh"></label>
+      <select id="runSel" aria-label="בחירת ריצה" style="flex:1"></select>
+      <button id="addRun" title="ריצה חדשה">+ חדשה</button>
+      <button id="dupRun">שכפול</button>
+      <button id="delRun">מחיקה</button>
     </div>
-    <h3>סיכום מקצה (2:30)</h3>
-    <div class="row"><label>זמן החלפה בין ריצות (ש׳) <input type="number" id="hand" value="6" min="0"></label></div>
-    <div class="row"><button class="pri" id="matchBtn" disabled>הרצת כל הריצות</button></div>
-    <div id="match" class="note">הריצו את כל הריצות כדי לראות זמן כולל ואסימוני דיוק.</div>
+    <div class="row"><label>שם <input id="runName" style="width:12em"></label></div>
+
+    <h3>יוצאים מאזור השיגור</h3>
+    <div class="row">
+      <span class="seg" role="group" aria-label="אזור שיגור"><button id="sideL" aria-pressed="true">שמאל (אדום)</button><button id="sideR" aria-pressed="false">ימין (כחול)</button></span>
+    </div>
+    <details><summary>מיקום מדויק (במ״מ מהפינה השמאלית התחתונה של השטיח)</summary>
+      <div class="row"><label>x <input type="number" id="sx"></label><label>y <input type="number" id="sy"></label><label>כיוון° <input type="number" id="sh"></label></div>
+      <p class="note">כיוון 0 = הרובוט מסתכל לקיר הרחוק. מספר חיובי = מסובב ימינה.</p>
+    </details>
+    <p class="note" id="startWarn" style="color:var(--bad)" hidden>הרובוט לא כולו בתוך אזור השיגור. במקצה אמיתי זה אסור.</p>
+
+    <h3>מה הריצה אמורה לבצע</h3>
+    <p class="note">מסמנים את המשימות שהריצה מתכננת. אחרי הרצה: <b style="color:var(--ok)">✓</b> = הרובוט הגיע לדגם. <b style="color:var(--bad)">מסגרת אדומה</b> = תכננתם, והרובוט לא הגיע. בלשונית "מקצה" רואים אילו משימות אף ריצה עוד לא מכסה.</p>
+    <div class="chips" id="chips"></div>
+
+    <h3>הקוד</h3>
+    <p class="note">מדביקים כאן את קוד ה-Python מאפליקציית Pybricks. אם עובדים בבלוקים, מעתיקים את הקוד שהאפליקציה מייצרת. הקוד נשמר לבד.</p>
+    <div class="ed"><pre id="gut" aria-hidden="true">1</pre><textarea id="code" spellcheck="false" aria-label="קוד הריצה" wrap="off"></textarea></div>
+    <div class="row"><button id="copyCode">העתקת הקוד</button><button id="tplCode">תוכנית לדוגמה</button></div>
+
+    <details><summary>בונה צעדים (בלי לכתוב קוד)</summary>
+      <p class="note">מוסיפים צעדים לפי הסדר ולוחצים "צור קוד". הקוד שבעורך יוחלף.</p>
+      <div class="steps" id="steps"></div>
+      <div class="row">
+        <select id="stepType" aria-label="סוג צעד">
+          <option value="straight">ישר (מ״מ)</option><option value="turn">סיבוב במקום (°)</option><option value="curve">קשת</option>
+          <option value="arm">מנוע כלי</option><option value="line">סע עד קו שחור</option><option value="wait">המתנה</option><option value="speed">מהירות</option>
+        </select>
+        <button id="addStep">+ צעד</button><button class="pri" id="genCode">צור קוד</button>
+      </div>
+    </details>
+    <details><summary>מה הסימולטור מכיר</summary>
+      <p class="note">DriveBase: straight, turn, curve, arc, drive, stop, settings, use_gyro, distance, angle, reset. Motor: run_angle, run_target, run_time, run, run_until_stalled, angle, reset_angle. ColorSensor: reflection, color. UltrasonicSensor: distance. PrimeHub: imu.heading, imu.reset_heading, display. tools: wait, StopWatch, multitask, run_task (כולל async/await מבלוקי Pybricks). פקודה לא מוכרת מדולגת ונרשמת ביומן.</p>
+    </details>
   </section>
 
-  <section class="pane" id="p-code">
-    <h3>בונה צעדים</h3>
-    <p class="note">בונים רצף צעדים בלי לכתוב קוד, ולוחצים "צור קוד". אפשר גם להדביק כאן קוד Python מ-Pybricks (בבלוקים: "Show code" / העתקת הקוד).</p>
-    <div class="steps" id="steps"></div>
-    <div class="row">
-      <select id="stepType" aria-label="סוג צעד">
-        <option value="straight">ישר (מ״מ)</option><option value="turn">סיבוב במקום (°)</option><option value="curve">קשת</option>
-        <option value="arm">זרוע</option><option value="line">סע עד קו</option><option value="wait">המתנה</option><option value="speed">מהירות</option>
-      </select>
-      <button id="addStep">+ צעד</button><button class="pri" id="genCode">צור קוד</button>
-    </div>
-    <h3>קוד Python (Pybricks)</h3>
-    <textarea id="code" spellcheck="false" aria-label="קוד"></textarea>
-    <div class="row"><button id="copyCode">העתקה</button><button id="tplCode">תבנית התחלה</button></div>
-    <p class="note">נתמך: DriveBase (straight, turn, curve, arc, drive, stop, settings, use_gyro, distance, angle), Motor (run_angle, run_target, run_time, run, run_until_stalled, angle), ColorSensor (reflection, color), UltrasonicSensor, PrimeHub (imu.heading, display), wait, StopWatch, multitask/run_task (async). פקודה לא מוכרת מדולגת ונרשמת ביומן.</p>
+  <section class="pane" id="p-match">
+    <h3>המקצה כולו (2:30)</h3>
+    <p class="note">מריץ את כל הריצות לפי הסדר ומחשב זמן כולל, כולל זמן ההחלפה בבית בין ריצה לריצה. ריצה שלא חוזרת הביתה, חוץ מהאחרונה, מחייבת לעצור את הרובוט בחוץ, וזה עולה באסימון דיוק.</p>
+    <div class="row"><label>זמן החלפה בין ריצות (שניות) <input type="number" id="hand" min="0"></label></div>
+    <div class="row"><button class="pri" id="matchBtn" disabled>הרצת המקצה כולו</button></div>
+    <div id="match"><p class="note">עוד לא הורץ.</p></div>
   </section>
 
   <section class="pane" id="p-robot">
     <h3>רובוט מוכן</h3>
-    <div class="row"><select id="preset" aria-label="רובוט מוכן"><option value="">— לבחור —</option><option value="adb">Advanced Driving Base (רובוט התחרות של LEGO)</option><option value="db">Driving Base (בסיס ה-SPIKE הבסיסי)</option></select></div>
-    <p class="note">המידות והפורטים של הדגמים הרשמיים של LEGO. רובוט שבניתם בעצמכם: בוחרים את הקרוב ביותר ומתקנים את המידות למטה.</p>
+    <div class="row"><select id="preset" aria-label="רובוט מוכן"><option value="">בחירת רובוט מוכן…</option><option value="adb">Advanced Driving Base (רובוט התחרות של LEGO)</option><option value="db">Driving Base (בסיס ה-SPIKE הבסיסי)</option></select></div>
+    <p class="note">המידות והפורטים של הרובוטים הרשמיים של LEGO. בניתם רובוט משלכם? בוחרים את הקרוב ביותר ומתקנים למטה. הכי חשוב: קוטר הגלגל והמרחק בין הגלגלים.</p>
     <h3>מידות (מ״מ)</h3>
-    <div class="row"><label>אורך <input type="number" data-r="length"></label><label>רוחב <input type="number" data-r="width"></label></div>
-    <div class="row"><label>מהסרן לגב <input type="number" data-r="axle_back"></label></div>
-    <div class="row"><label>קוטר גלגל <input type="number" data-r="wheel_d" step="0.1"></label><label>מרחק בין גלגלים <input type="number" data-r="track" step="0.5"></label></div>
-    <div class="row"><label>זרוע קדמית: אורך <input type="number" data-r="attach_len"></label><label>רוחב <input type="number" data-r="attach_w"></label></div>
-    <div class="row"><label>מנוע שמאל <select data-r="left_port"></select></label><label>ימין <select data-r="right_port"></select></label></div>
-    <p class="note">כדי שהסימולציה תתאים לרובוט האמיתי, מדדו קוטר גלגל ומרחק בין מרכזי הגלגלים. "מהסרן לגב" = המרחק מציר הגלגלים לקצה האחורי.</p>
-    <h3>חיישנים</h3><div id="sens"></div><button id="addSens">+ חיישן</button>
-    <p class="note">קדימה = מ״מ לפני ציר הגלגלים (שלילי = מאחור). צד = מ״מ ימינה (שלילי = שמאלה).</p>
-    <h3>מנועי זרועות</h3><div id="mots"></div><button id="addMot">+ מנוע</button>
-    <p class="note">גבול מכני: הזווית שבה הזרוע נתקעת (למשל פוגעת ברובוט). run_until_stalled נעצר שם.</p>
-    <h3>עולם אמיתי</h3>
-    <div class="row"><label><input type="checkbox" id="noise"> רעש (החלקה, סטיית סיבוב, מיקום התחלה ±2 מ״מ)</label></div>
-    <p class="note">עם רעש, use_gyro(True) מתקן כמעט את כל סטיית הכיוון – בדיוק כמו ברובוט אמיתי. "×5 פיזור" מראה כמה הריצה עקבית.</p>
+    <div class="row"><label>קוטר גלגל <input type="number" data-r="wheel_d" step="0.1"></label><label>מרחק בין הגלגלים <input type="number" data-r="track" step="0.1"></label></div>
+    <div class="row"><label>אורך <input type="number" data-r="length"></label><label>רוחב <input type="number" data-r="width"></label><label>מציר הגלגלים לגב <input type="number" data-r="axle_back"></label></div>
+    <div class="row"><label>כלי בולט קדימה: אורך <input type="number" data-r="attach_len"></label><label>רוחב <input type="number" data-r="attach_w"></label></div>
+    <div class="row"><label>מנוע גלגל שמאל <select data-r="left_port"></select></label><label>ימין <select data-r="right_port"></select></label></div>
+    <h3>חיישנים</h3>
+    <p class="note">קדימה = מ״מ לפני ציר הגלגלים. צד = מ״מ ימינה (מספר שלילי = שמאלה).</p>
+    <div id="sens"></div><button id="addSens">+ חיישן</button>
+    <h3>מנועי כלים</h3>
+    <p class="note">גבול מכני: הזווית שבה הכלי נעצר כי הוא פוגע במשהו. אפשר להשאיר ריק.</p>
+    <div id="mots"></div><button id="addMot">+ מנוע</button>
+    <h3>כמו רובוט אמיתי</h3>
+    <div class="row"><label><input type="checkbox" id="noise"> סטיות קטנות כמו במציאות (מומלץ)</label></div>
+    <p class="note">החלקת גלגלים, סיבובים לא מושלמים ומיקום התחלה שזז במילימטר-שניים. בלי <code>use_gyro(True)</code> הרובוט יסטה, ועם ג'ירו כמעט לא, בדיוק כמו ברובוט האמיתי.</p>
   </section>
 
   <section class="pane" id="p-arena">
     <h3>שולחן</h3>
     <div class="row"><label><input type="checkbox" id="walls"> קירות שולחן</label></div>
-    <div class="row"><label>רוחב שטיח <input type="number" id="matw"></label><label>עומק <input type="number" id="math"></label></div>
-    <div class="row"><label>רדיוס אזור שיגור <input type="number" id="homer"></label></div>
-    <p class="note">לפי המדריך: השטיח ממורכז בין הקירות ומשני צדיו אזורי אחסון של כ־18.1 ס״מ, כלומר שטיח של כ־200 ס״מ על 114.3 ס״מ. מדדו את השטיח שלכם פעם אחת ועדכנו.</p>
-    <h3>דגמי משימה</h3>
-    <div class="row"><label><input type="checkbox" id="solid"> הדגמים חוסמים את הרובוט</label></div>
-    <div class="row"><label><input type="checkbox" id="editPins"> מצב עריכה: גרירת דגמים</label></div>
-    <p class="note">מיקומי הדגמים נמדדו ישירות מקובץ קווי המתאר הרשמי של העונה (Wireframe &amp; Grid), כל דגם כמלבן שתוחם את קו המתאר המודפס שלו. תמונת השטיח מ־<a href="https://github.com/mrubens/fll-practice">fll-practice</a>. אפשר לתקן בטבלה או בגרירה (במ״מ, מהפינה השמאלית התחתונה של השטיח).</p>
-    <div id="pins"></div>
+    <div class="row"><label><input type="checkbox" id="solid"> הרובוט נתקע בדגמי המשימה</label></div>
+    <div class="row"><label>רוחב שטיח <input type="number" id="matw"></label><label>עומק <input type="number" id="math"></label><label>רדיוס אזור שיגור <input type="number" id="homer"></label></div>
+    <h3>דגמי המשימה</h3>
+    <p class="note">המיקומים נמדדו מקובץ קווי המתאר הרשמי של העונה (Wireframe &amp; Grid). כל דגם הוא מלבן שתוחם את קו המתאר המודפס שלו. אפשר לתקן בטבלה, או לסמן "עריכה" ולגרור על השולחן.</p>
+    <div class="row"><label><input type="checkbox" id="editPins"> עריכה: גרירת דגמים על השולחן</label></div>
+    <div id="pins" class="scroll"></div>
     <h3>תחנות עגינה (משימות 13–15)</h3><div id="docks"></div>
-    <p class="note">שיוך התחנות (מכרה = למעלה מימין, חווה = במרכז, עיר = למטה) הוא קריאה של איור השטיח – אמתו מול סרטון סידור הזירה.</p>
-    <h3>שיתוף בין הילדים</h3>
-    <div class="row"><button id="expBtn">ייצוא</button><button id="impBtn">ייבוא מהתיבה</button><button id="resetBtn">איפוס הכל</button></div>
-    <textarea id="io" rows="4" placeholder="ייצוא יוצר כאן טקסט להעתקה. להדביק כאן ולהקיש ייבוא." aria-label="ייצוא וייבוא"></textarea>
+    <h3>העברה בין מחשבים</h3>
+    <p class="note">כל ילד שומר בדפדפן שלו. כדי להעביר: "ייצוא" מעתיק טקסט, ובמחשב השני מדביקים בתיבה ולוחצים "ייבוא".</p>
+    <div class="row"><button id="expBtn">ייצוא</button><button id="impBtn">ייבוא</button><button id="resetBtn">איפוס הכל</button></div>
+    <textarea id="io" rows="3" aria-label="ייצוא וייבוא"></textarea>
   </section>
 
   <section class="pane" id="p-score">
     <div class="row" style="justify-content:space-between"><h3>מחשבון ניקוד</h3><span class="big" id="total">0</span></div>
-    <p class="note">לפי מדריך משחק הרובוט (עמ׳ 8–12). כל דרישה צריכה להיראות בסוף המקצה. מספר הזרעים/חלקי העלים – לפי הערכה שלכם. מקצועיות אדיבה נספרת בנפרד.</p>
-    <table id="scoreT"></table>
+    <p class="note">לפי מדריך משחק הרובוט. כל דרישה צריכה להיראות בסוף המקצה. מספר הזרעים וחלקי העלים לפי הערכה שלכם. מקצועיות אדיבה נספרת בנפרד.</p>
+    <div class="scroll"><table id="scoreT"></table></div>
     <div class="row"><button id="scoreReset">איפוס ניקוד</button></div>
   </section>
 </aside>
@@ -200,8 +246,9 @@ td:last-child{text-align:left;font-family:'JetBrains Mono',monospace;white-space
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PORTS=['A','B','C','D','E','F'];
+const COLS=[['אין','#8a8a8a'],['שחור','#111'],['לבן','#fff'],['אדום','#e5484d'],['צהוב','#f5c518'],['ירוק','#2fb36b'],['כחול','#2f7de1']];
+const LINE_COLS=['#3fe0c5','#e46ad9','#f5c518','#7aa2ff'];
 
-/* ---------- missions (rulebook) ---------- */
 const MODELS=[
  {key: "m01", label: "01 סקר בעזרת רחפן", x: 888, y: 57, w: 68, h: 68, a: 0},
  {key: "m01c", label: "01 בסיס עגול", x: 1151, y: 57, w: 65, h: 64, a: 0},
@@ -224,6 +271,9 @@ const rectPoly=m=>{const r=(m.a||0)*Math.PI/180,c=Math.cos(r),s=Math.sin(r),hw=m
 const inPoly=(P,x,y)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)k=!k}return k};
 const DOCKN={mine:'מכרה',farm:'חווה',city:'עיר'};
 const DOCKM={13:'מין מפתח',14:'זרעים של התחדשות',15:'אדריכלות ביוצנטרית'};
+const CHIPS=[['m01','01'],['m02','02'],['m03','03'],['m04','04'],['m05','05'],['m06','06+07'],['m08','08+09'],['m10a','10 א'],['m10b','10 ב'],['m11','11'],['m12','12'],['13','13'],['14','14'],['15','15']];
+const CHIPKEYS=c=>c=='m01'?['m01','m01c','m01s']:c=='m12'?['m12','m12p']:/^1[345]$/.test(c)?['d'+{mine:'Mine',farm:'Farm',city:'City'}[Object.keys(S.arena.docks).find(d=>S.arena.docks[d]==+c)]]:[c];
+const chipName=c=>c=='13'||c=='14'||c=='15'?c+' '+DOCKM[c]:(MODELS.find(m=>m.key==c)||{label:c}).label;
 const SC=[
  {m:'01 סקר בעזרת רחפן',it:[['c','a','הרחפן כבר לא נוגע בשטיח',20],['c','b','בונוס: מפת LiDAR הפוכה וסמן הסריקה באזור הסקר',10,'a']]},
  {m:'02 זרעים נפצים',it:[['n','a','זרעים שכבר לא נוגעים בגבעול',10]]},
@@ -243,8 +293,11 @@ const SC=[
  {m:'ביקורת ציוד',it:[['c','a','כל הציוד בתוך אזור שיגור אחד ומתחת ל־30.5 ס״מ',20]]},
  {m:'אסימוני דיוק',it:[['n','a','אסימונים שנשארו (0–6)',0,null,6]]}];
 const TOK=[0,10,15,25,35,50,50];
-
-/* ---------- state ---------- */
+const PRESETS={
+ adb:{name:'Advanced Driving Base (רובוט התחרות של LEGO)',length:196,width:192,axle_back:80,wheel_d:88,track:144.8,attach_len:0,attach_w:150,left_port:'A',right_port:'E',
+  sensors:[{port:'B',type:'color',fx:104,fy:-32},{port:'F',type:'color',fx:104,fy:32}],motors:[{port:'D',name:'כלי קדמי D',min:-1e9,max:1e9},{port:'C',name:'כלי אחורי C',min:-1e9,max:1e9}]},
+ db:{name:'Driving Base (בסיס ה-SPIKE הבסיסי)',length:128,width:168,axle_back:68,wheel_d:56,track:112,attach_len:0,attach_w:120,left_port:'C',right_port:'D',
+  sensors:[{port:'B',type:'color',fx:48,fy:40},{port:'F',type:'ultra',fx:21,fy:0}],motors:[{port:'E',name:'זרוע E',min:-35,max:100}]}};
 const TEMPLATE=r=>{const cs=r.sensors.find(x=>x.type=='color'),cv=cs?'color_'+cs.port.toLowerCase():null,m=r.motors[0],mv=m?'tool_'+m.port.toLowerCase():null;
 return `from pybricks.hubs import PrimeHub
 from pybricks.parameters import Axis, Direction, Port, Stop
@@ -280,24 +333,20 @@ drive_base.straight(-d)
 drive_base.turn(-40)
 drive_base.straight(-250)
 `};
-const PRESETS={
- adb:{name:'Advanced Driving Base (רובוט התחרות של LEGO)',length:196,width:192,axle_back:80,wheel_d:88,track:144.8,attach_len:0,attach_w:150,left_port:'A',right_port:'E',
-  sensors:[{port:'B',type:'color',fx:104,fy:-32},{port:'F',type:'color',fx:104,fy:32}],motors:[{port:'D',name:'כלי קדמי D',min:-1e9,max:1e9},{port:'C',name:'כלי אחורי C',min:-1e9,max:1e9}]},
- db:{name:'Driving Base (בסיס ה-SPIKE הבסיסי)',length:128,width:168,axle_back:68,wheel_d:56,track:112,attach_len:0,attach_w:120,left_port:'C',right_port:'D',
-  sensors:[{port:'B',type:'color',fx:48,fy:40},{port:'F',type:'ultra',fx:21,fy:0}],motors:[{port:'E',name:'זרוע E',min:-35,max:100}]}};
-const DEF={
- robot:structuredClone(PRESETS.adb),
- arena:{walls:true,solid:true,mat_w:2000,mat_h:1143,side:181,home_r:480,docks:{mine:15,farm:13,city:14}},
- noise:true, models:MODELS.map(m=>({...m})), score:{}, hand:6, cur:0, runs:[]};
-let S;
-function load(){try{const j=JSON.parse(localStorage.getItem('bioglow-sim-v5'));if(j&&j.robot)return j}catch(e){}return null}
-function save(){try{localStorage.setItem('bioglow-sim-v5',JSON.stringify(S))}catch(e){}}
-function fresh(){const s=structuredClone(DEF);s.runs=[{name:'ריצה 1',side:'L',start:{x:260,y:160,h:0},code:TEMPLATE(s.robot),steps:[],miss:['m03','m04'],res:null}];s.score={'16a':6};return s}
-S=load()||fresh();
+
+/* ---------- state ---------- */
+const KEY='bioglow-sim-v6';
+const startFor=(side)=>side=='L'?{x:260,y:160,h:0}:{x:S.arena.mat_w-260,y:160,h:0};
+function fresh(){const robot=structuredClone(PRESETS.adb);return{robot,arena:{walls:true,solid:true,mat_w:2000,mat_h:1143,side:181,home_r:480,docks:{mine:15,farm:13,city:14}},
+ noise:true,models:MODELS.map(m=>({...m})),score:{'16a':6},hand:6,cur:0,
+ runs:[{name:'ריצה 1',side:'L',start:{x:260,y:160,h:0},code:TEMPLATE(robot),steps:[],miss:[],res:null}]}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.robot||!S.runs)S=fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const run=()=>S.runs[S.cur];
 
 /* ---------- mat image + sensor grids ---------- */
-const img=new Image(); let LUM=null,COL=null; const GW=1000,GH=572;
+const img=new Image();let LUM=null,COL=null;const GW=1000,GH=572;
 img.onload=()=>{const c=document.createElement('canvas');c.width=GW;c.height=GH;const x=c.getContext('2d');x.drawImage(img,0,0,GW,GH);
  const d=x.getImageData(0,0,GW,GH).data;LUM=new Uint8Array(GW*GH);COL=new Uint8Array(GW*GH);
  for(let i=0;i<GW*GH;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];LUM[i]=Math.round(.299*r+.587*g+.114*b);
@@ -307,56 +356,58 @@ img.onload=()=>{const c=document.createElement('canvas');c.width=GW;c.height=GH;
  draw();ready()};
 img.src='mat.jpg';
 
-/* ---------- canvas ---------- */
-const cv=$('#cv'),ctx=cv.getContext('2d');let SC_=1,X0=0,Y1=0,VW=0,VH=0;
+/* ---------- table canvas ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');let SCL=1,X0=0,Y1=0,VW=0,VH=0;
 function geo(){const a=S.arena,m=30;X0=-a.side-m;Y1=a.mat_h+m;const ww=a.mat_w+2*a.side+2*m,wh=a.mat_h+2*m;
- const W=cv.clientWidth;SC_=W/ww;VW=W;VH=wh*SC_;const dpr=devicePixelRatio||1;cv.style.height=VH+'px';cv.width=W*dpr;cv.height=VH*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-const P=(x,y)=>[(x-X0)*SC_,(Y1-y)*SC_];
-const M=(px,py)=>[px/SC_+X0,Y1-py/SC_];
+ const W=cv.clientWidth;if(!W)return;SCL=W/ww;VW=W;VH=wh*SCL;const dpr=devicePixelRatio||1;cv.style.height=VH+'px';cv.width=W*dpr;cv.height=VH*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+const P=(x,y)=>[(x-X0)*SCL,(Y1-y)*SCL];
+const M=(px,py)=>[px/SCL+X0,Y1-py/SCL];
 function rp(x,y,h,fx,fy){const a=h*Math.PI/180,s=Math.sin(a),c=Math.cos(a);return[x+fx*s+fy*c,y+fx*c-fy*s]}
-let view=null, ghosts=[], playT=0;
+let view=null,ghosts=[],playT=0;
+function poly(pts){ctx.beginPath();pts.forEach(([x,y],i)=>{const[a,b]=P(x,y);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath()}
+function label(t,px,py,bg,fg,fs){ctx.font=`700 ${fs}px Rubik,Heebo,sans-serif`;const tw=ctx.measureText(t).width+10;ctx.fillStyle=bg;ctx.fillRect(px-tw/2,py-fs*.72,tw,fs*1.44);ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,px,py+1)}
 function draw(){
- if(!VW)geo();const a=S.arena;ctx.clearRect(0,0,VW,VH);
- ctx.fillStyle='#1d2420';let [x0,y0]=P(-a.side,a.mat_h),[x1,y1]=P(a.mat_w+a.side,0);ctx.fillRect(x0,y0,x1-x0,y1-y0);
- if(a.walls){ctx.strokeStyle='#6b7a70';ctx.lineWidth=Math.max(3,30*SC_);ctx.strokeRect(x0-15*SC_,y0-15*SC_,x1-x0+30*SC_,y1-y0+15*SC_)}
+ if(!VW)geo();if(!VW)return;const a=S.arena;ctx.clearRect(0,0,VW,VH);
+ let [x0,y0]=P(-a.side,a.mat_h),[x1,y1]=P(a.mat_w+a.side,0);ctx.fillStyle='#1d2420';ctx.fillRect(x0,y0,x1-x0,y1-y0);
+ if(a.walls){ctx.strokeStyle='#6b7a70';ctx.lineWidth=Math.max(3,30*SCL);ctx.strokeRect(x0-15*SCL,y0-15*SCL,x1-x0+30*SCL,y1-y0+15*SCL)}
  [x0,y0]=P(0,a.mat_h);[x1,y1]=P(a.mat_w,0);
  if(img.complete&&img.naturalWidth)ctx.drawImage(img,x0,y0,x1-x0,y1-y0);
  ctx.setLineDash([6,5]);ctx.lineWidth=2;
- for(const [cx,col] of [[0,'#ff5a5f'],[a.mat_w,'#4aa3ff']]){const [px,py]=P(cx,0);ctx.strokeStyle=col;ctx.beginPath();ctx.arc(px,py,a.home_r*SC_,cx?Math.PI:-Math.PI/2,cx?1.5*Math.PI:0);ctx.stroke()}
- ctx.strokeStyle='#f5c518';for(const sx of [-a.side,a.mat_w]){const [px,py]=P(sx,a.mat_h);ctx.strokeRect(px+2,py+2,a.side*SC_-4,a.mat_h*SC_-4)}
+ for(const [cx,col] of [[0,'#ff5a5f'],[a.mat_w,'#4aa3ff']]){const [px,py]=P(cx,0);ctx.strokeStyle=col;ctx.beginPath();ctx.arc(px,py,a.home_r*SCL,cx?Math.PI:-Math.PI/2,cx?1.5*Math.PI:0);ctx.stroke()}
+ ctx.strokeStyle='#f5c518';for(const sx of [-a.side,a.mat_w]){const [px,py]=P(sx,a.mat_h);ctx.strokeRect(px+2,py+2,a.side*SCL-4,a.mat_h*SCL-4)}
  ctx.setLineDash([]);
- const fs=Math.max(10,Math.min(14,34*SC_));ctx.font=`700 ${fs}px Rubik,Heebo,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
- const hit=new Set(view&&view.touch?view.touch:[]);
- for(const m of S.models){const [px,py]=P(m.x,m.y);const on=hit.has(m.key);
-  poly(rectPoly(m));ctx.fillStyle=on?'rgba(228,106,217,.4)':m.solid===false?'rgba(245,197,24,.15)':'rgba(63,224,197,.22)';ctx.fill();
-  ctx.lineWidth=2;ctx.setLineDash(m.solid===false?[5,4]:[]);ctx.strokeStyle=on?'#e46ad9':m.solid===false?'#f5c518':'#3fe0c5';ctx.stroke();ctx.setLineDash([]);
-  const t=m.dock?String(S.arena.docks[m.dock]):m.label.split(' ')[0];
-  const tw=ctx.measureText(t).width+10;ctx.fillStyle='#0b1611e0';ctx.fillRect(px-tw/2,py-fs*.7,tw,fs*1.4);ctx.fillStyle=m.dock?'#f5c518':'#e6f3ea';ctx.fillText(t,px,py+1)}
+ const fs=Math.max(10,Math.min(14,34*SCL));const hit=new Set(view?view.touch:[]);
+ for(const m of S.models){poly(rectPoly(m));const on=hit.has(m.key);ctx.fillStyle=on?'rgba(228,106,217,.4)':'rgba(63,224,197,.22)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?'#e46ad9':'#3fe0c5';ctx.stroke()}
+ for(const m of S.models){if(m.key=='m01c'||m.key=='m01s'||m.key=='m12p')continue;const [px,py]=P(m.x,m.y);label(m.dock?String(S.arena.docks[m.dock]):m.label.split(' ')[0],px,py,'#0b1611e0',m.dock?'#f5c518':'#e6f3ea',fs)}
  for(const g of ghosts)path(g.frames,1e9,g.col,1.5);
  const r=run();
- if(view){path(view.frames,playT,'#3fe0c5',2.5);const f=frameAt(playT);robot(f[1],f[2],f[3],1)}
- else robot(r.start.x,r.start.y,r.start.h,1,true);
+ if(view){path(view.frames,playT,'#3fe0c5',2.5);const f=frameAt(playT);robot(f[1],f[2],f[3],false,f[5])}
+ else robot(r.start.x,r.start.y,r.start.h,true,null);
 }
 function path(fr,t,col,w){if(!fr||!fr.length)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();for(const f of fr){if(f[0]>t)break;const[px,py]=P(f[1],f[2]);ctx.lineTo(px,py)}ctx.stroke()}
 function frameAt(t){const f=view.frames;let lo=0,hi=f.length-1;while(lo<hi){const mid=(lo+hi+1)>>1;if(f[mid][0]<=t)lo=mid;else hi=mid-1}return f[lo]}
-function poly(pts){ctx.beginPath();pts.forEach(([x,y],i)=>{const[a,b]=P(x,y);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath()}
-function robot(x,y,h,al,handle){const R=S.robot,bk=-R.axle_back,fr=R.length-R.axle_back,hw=R.width/2;
- const C=(fx,fy)=>rp(x,y,h,fx,fy);
+function robot(x,y,h,handle,sens){const R=S.robot,bk=-R.axle_back,fr=R.length-R.axle_back,hw=R.width/2;const C=(fx,fy)=>rp(x,y,h,fx,fy);
  if(R.attach_len>0){const aw=R.attach_w/2;poly([C(fr,-aw),C(fr+R.attach_len,-aw),C(fr+R.attach_len,aw),C(fr,aw)]);ctx.fillStyle='rgba(245,197,24,.45)';ctx.fill();ctx.strokeStyle='#f5c518';ctx.lineWidth=1.5;ctx.stroke()}
- poly([C(fr,-hw),C(fr,hw),C(bk,hw),C(bk,-hw)]);ctx.fillStyle='rgba(240,240,235,.88)';ctx.fill();ctx.strokeStyle='#0b1611';ctx.lineWidth=2;ctx.stroke();
- const wr=R.wheel_d/2;for(const s of[-1,1]){const t=R.track/2*s;poly([C(wr,t-7),C(wr,t+7),C(-wr,t+7),C(-wr,t-7)]);ctx.fillStyle='#222';ctx.fill()}
+ poly([C(fr,-hw),C(fr,hw),C(bk,hw),C(bk,-hw)]);ctx.fillStyle='rgba(240,240,235,.85)';ctx.fill();ctx.strokeStyle='#0b1611';ctx.lineWidth=2;ctx.stroke();
+ const wr=R.wheel_d/2;for(const s of[-1,1]){const t=R.track/2*s;poly([C(wr,t-8),C(wr,t+8),C(-wr,t+8),C(-wr,t-8)]);ctx.fillStyle='#222';ctx.fill()}
  poly([C(fr-8,0),C(fr-40,-22),C(fr-40,22)]);ctx.fillStyle='#e46ad9';ctx.fill();
- for(const s of R.sensors){const[a,b]=P(...C(s.fx,s.fy));ctx.beginPath();ctx.arc(a,b,Math.max(3,8*SC_),0,7);ctx.fillStyle=s.type=='color'?'#3fe0c5':'#f5c518';ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.stroke()}
- if(handle){const[a,b]=P(...C(fr+R.attach_len+45,0));ctx.beginPath();ctx.arc(a,b,9,0,7);ctx.fillStyle='#e46ad9';ctx.fill()}
+ const fs=Math.max(10,Math.min(13,30*SCL));
+ R.sensors.forEach((s,i)=>{const[sx,sy]=C(s.fx,s.fy),[a,b]=P(sx,sy),v=sens?sens[i]:null;
+  if(s.type=='ultra'){if(v!=null){const[ex,ey]=rp(sx,sy,h,v,0),[c,d]=P(ex,ey);ctx.setLineDash([5,4]);ctx.strokeStyle='#f5c518';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(c,d,4,0,7);ctx.fillStyle='#f5c518';ctx.fill();label(s.port+' '+(v>=2000?'—':(v/10).toFixed(1)+' ס״מ'),c,d-14,'#000c','#f5c518',fs)}
+   ctx.beginPath();ctx.arc(a,b,Math.max(4,9*SCL),0,7);ctx.fillStyle='#f5c518';ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.stroke();return}
+  ctx.beginPath();ctx.arc(a,b,Math.max(5,11*SCL),0,7);ctx.fillStyle=v?COLS[v[1]][1]:'#3fe0c5';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=v?'#3fe0c5':'#000';ctx.stroke();
+  if(v){const side=s.fy<0?-1:s.fy>0?1:0;const[lx,ly]=P(...C(s.fx+40,s.fy+side*55));label(s.port+' '+v[0],lx,ly,'#000c','#3fe0c5',fs)}});
+ if(handle){const[a,b]=P(...C(fr+R.attach_len+45,0));ctx.beginPath();ctx.arc(a,b,10,0,7);ctx.fillStyle='#e46ad9';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
 }
 
-/* ---------- interaction on table ---------- */
+/* ---------- drag on the table ---------- */
 let drag=null;
 cv.addEventListener('pointerdown',e=>{const rc=cv.getBoundingClientRect(),[mx,my]=M(e.clientX-rc.left,e.clientY-rc.top);
  if($('#editPins').checked){const m=S.models.find(m=>inPoly(rectPoly(m),mx,my));if(m)drag={k:'pin',m,dx:m.x-mx,dy:m.y-my}}
- else if(!view){const r=run(),R=S.robot,[hx,hy]=rp(r.start.x,r.start.y,r.start.h,R.length-R.axle_back+R.attach_len+45,0);
-  if(Math.hypot(hx-mx,hy-my)<14/SC_)drag={k:'rot'};else if(Math.hypot(r.start.x-mx,r.start.y-my)<R.length)drag={k:'mv',dx:r.start.x-mx,dy:r.start.y-my}}
- else if(Math.hypot(run().start.x-mx,run().start.y-my)<S.robot.length){view=null;draw()}
+ else{const r=run(),R=S.robot;if(view){view=null;playing=false;showRead(null);draw()}
+  const[hx,hy]=rp(r.start.x,r.start.y,r.start.h,R.length-R.axle_back+R.attach_len+45,0);
+  if(Math.hypot(hx-mx,hy-my)<16/SCL)drag={k:'rot'};else if(inPoly([rp(r.start.x,r.start.y,r.start.h,R.length-R.axle_back,-R.width/2),rp(r.start.x,r.start.y,r.start.h,R.length-R.axle_back,R.width/2),rp(r.start.x,r.start.y,r.start.h,-R.axle_back,R.width/2),rp(r.start.x,r.start.y,r.start.h,-R.axle_back,-R.width/2)],mx,my))drag={k:'mv',dx:r.start.x-mx,dy:r.start.y-my}}
  if(drag){cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const rc=cv.getBoundingClientRect(),[mx,my]=M(e.clientX-rc.left,e.clientY-rc.top),r=run();
  if(drag.k=='pin'){drag.m.x=Math.round(mx+drag.dx);drag.m.y=Math.round(my+drag.dy)}
@@ -364,39 +415,48 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const rc=cv.getBoundingCli
  else{let h=Math.atan2(mx-r.start.x,my-r.start.y)*180/Math.PI;h=e.shiftKey?Math.round(h/15)*15:Math.round(h);r.start.h=h}
  draw();if(drag.k!='pin')fillStart()});
 cv.addEventListener('pointerup',()=>{if(drag){drag=null;cv.style.cursor='grab';save();if($('#editPins').checked)renderPins()}});
-new ResizeObserver(()=>{geo();draw()}).observe(cv);
+new ResizeObserver(()=>{geo();draw();drawChart()}).observe(cv);
 
-/* ---------- runs panel ---------- */
-const MK=MODELS.filter(m=>!m.dock&&m.solid!==false&&!['m01s','m01c','m12p'].includes(m.key)).map(m=>m.key);
-function renderRuns(){$('#runs').innerHTML=S.runs.map((r,i)=>`<div class="run${i==S.cur?' on':''}" data-i="${i}"><b>${esc(r.name)}</b> <small>· ${r.side=='L'?'שמאל':'ימין'}${r.res?` · ${r.res.t.toFixed(1)} ש׳ · ${r.res.home?'חזר הביתה':'נשאר בחוץ'}`:''}</small>
- <div class="chips">${MK.map(k=>`<button data-k="${k}" class="${r.miss.includes(k)?'on':''}" title="${esc(S.models.find(m=>m.key==k)?.label||k)}">${k.slice(1,3)}${k=='m10a'?'א':k=='m10b'?'ב':''}</button>`).join('')}</div></div>`).join('');fillStart()}
-$('#runs').addEventListener('click',e=>{const d=e.target.closest('.run');if(!d)return;const i=+d.dataset.i,b=e.target.closest('button');
- if(b){const r=S.runs[i],k=b.dataset.k;r.miss=r.miss.includes(k)?r.miss.filter(x=>x!=k):[...r.miss,k]}
- else{S.cur=i;view=null;$('#code').value=run().code;renderSteps()}
- save();renderRuns();draw()});
-$('#runs').addEventListener('dblclick',e=>{const d=e.target.closest('.run');if(!d||e.target.closest('button'))return;const b=d.querySelector('b');b.contentEditable=true;b.focus();
- b.onblur=()=>{b.contentEditable=false;S.runs[+d.dataset.i].name=b.textContent.trim()||'ריצה';save();renderRuns()};b.onkeydown=k=>{if(k.key=='Enter'){k.preventDefault();b.blur()}}});
-function fillStart(){const r=run();$('#side').value=r.side;$('#sx').value=r.start.x;$('#sy').value=r.start.y;$('#sh').value=r.start.h}
-for(const id of['sx','sy','sh'])$('#'+id).addEventListener('input',e=>{const k={sx:'x',sy:'y',sh:'h'}[id];run().start[k]=+e.target.value||0;view=null;save();draw()});
-$('#side').addEventListener('change',e=>{const r=run();r.side=e.target.value;const a=S.arena;r.start=r.side=='L'?{x:260,y:160,h:0}:{x:a.mat_w-260,y:160,h:0};view=null;save();renderRuns();draw()});
-$('#addRun').onclick=()=>{S.runs.push({name:'ריצה '+(S.runs.length+1),side:'L',start:{x:260,y:160,h:0},code:TEMPLATE(S.robot),steps:[],miss:[],res:null});S.cur=S.runs.length-1;view=null;$('#code').value=run().code;renderSteps();save();renderRuns();draw()};
-$('#dupRun').onclick=()=>{const c=structuredClone(run());c.name+=' (עותק)';c.res=null;S.runs.splice(S.cur+1,0,c);S.cur++;save();renderRuns()};
-$('#delRun').onclick=()=>{if(S.runs.length<2)return;S.runs.splice(S.cur,1);S.cur=Math.max(0,S.cur-1);view=null;$('#code').value=run().code;renderSteps();save();renderRuns();draw()};
-$('#hand').addEventListener('input',e=>{S.hand=+e.target.value||0;save();matchSum()});
+/* ---------- run tab ---------- */
+function renderRunSel(){$('#runSel').innerHTML=S.runs.map((r,i)=>`<option value="${i}"${i==S.cur?' selected':''}>${i+1}. ${esc(r.name)}${r.res?(r.res.status=='error'?' · שגיאה':` · ${r.res.t.toFixed(1)} ש׳`):''}</option>`).join('');$('#runName').value=run().name}
+function startOk(){const r=run(),R=S.robot,a=S.arena,cx=r.side=='L'?0:a.mat_w;const bk=-R.axle_back,fr=R.length-R.axle_back+R.attach_len,hw=Math.max(R.width,R.attach_len?R.attach_w:0)/2;
+ return[[fr,-hw],[fr,hw],[bk,hw],[bk,-hw]].every(([f,s])=>{const[x,y]=rp(r.start.x,r.start.y,r.start.h,f,s);return y>=0&&Math.hypot(x-cx,y)<=a.home_r})}
+function fillStart(){const r=run();$('#sx').value=r.start.x;$('#sy').value=r.start.y;$('#sh').value=r.start.h;$('#sideL').setAttribute('aria-pressed',r.side=='L');$('#sideR').setAttribute('aria-pressed',r.side=='R');$('#startWarn').hidden=startOk()}
+function renderChips(){const r=run(),touched=new Set(r.res?r.res.touch:[]);
+ $('#chips').innerHTML=CHIPS.map(([c,t])=>{const on=r.miss.includes(c),hit=r.res&&CHIPKEYS(c).some(k=>touched.has(k));
+  return`<button data-c="${c}" class="${on?'on':''}${hit?' hit':''}${on&&r.res&&!hit?' miss':''}" aria-pressed="${on}" title="${esc(chipName(c))}">${t}</button>`}).join('')}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=run(),c=b.dataset.c;r.miss=r.miss.includes(c)?r.miss.filter(x=>x!=c):[...r.miss,c];save();renderChips()});
+function selectRun(i){S.cur=i;view=null;ghosts=[];showRead(null);clearResults();$('#code').value=run().code;gutter();renderRunSel();fillStart();renderChips();renderSteps();save();draw()}
+$('#runSel').onchange=e=>selectRun(+e.target.value);
+$('#runName').addEventListener('input',e=>{run().name=e.target.value||'ריצה';save();renderRunSel()});
+$('#addRun').onclick=()=>{S.runs.push({name:'ריצה '+(S.runs.length+1),side:'L',start:startFor('L'),code:TEMPLATE(S.robot),steps:[],miss:[],res:null});selectRun(S.runs.length-1)};
+$('#dupRun').onclick=()=>{const c=structuredClone(run());c.name+=' (עותק)';c.res=null;S.runs.splice(S.cur+1,0,c);selectRun(S.cur+1)};
+$('#delRun').onclick=e=>{if(S.runs.length<2)return;if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='בטוח?';setTimeout(()=>{delete e.target.dataset.sure;e.target.textContent='מחיקה'},2500);return}
+ delete e.target.dataset.sure;e.target.textContent='מחיקה';S.runs.splice(S.cur,1);selectRun(Math.max(0,S.cur-1))};
+for(const id of['sx','sy','sh'])$('#'+id).addEventListener('input',e=>{run().start[{sx:'x',sy:'y',sh:'h'}[id]]=+e.target.value||0;view=null;save();draw();$('#startWarn').hidden=startOk()});
+for(const[id,side]of[['sideL','L'],['sideR','R']])$('#'+id).onclick=()=>{const r=run();r.side=side;r.start=startFor(side);view=null;save();fillStart();draw()};
 
-/* ---------- code + step builder ---------- */
-$('#code').addEventListener('input',e=>{run().code=e.target.value;save()});
-$('#code').addEventListener('keydown',e=>{if(e.key=='Tab'){e.preventDefault();const t=e.target,s=t.selectionStart;t.setRangeText('    ',s,t.selectionEnd,'end');run().code=t.value;save()}});
-$('#tplCode').onclick=()=>{$('#code').value=run().code=TEMPLATE(S.robot);save()};
-$('#copyCode').onclick=async e=>{try{await navigator.clipboard.writeText($('#code').value);e.target.textContent='הועתק ✓'}catch(x){$('#code').select();e.target.textContent='סמנו והעתיקו'}setTimeout(()=>e.target.textContent='העתקה',1500)};
-const STEPF={straight:[['d','מרחק',200]],turn:[['a','מעלות',90]],curve:[['r','רדיוס',150],['a','מעלות',90]],arm:[['p','פורט','C'],['v','מהירות',400],['a','מעלות',90]],
- line:[['p','חיישן','E'],['th','סף',25],['v','מהירות',150]],wait:[['ms','מ״ש',500]],speed:[['v','מ״מ/ש׳',400]]};
-const STEPN={straight:'ישר',turn:'סיבוב',curve:'קשת',arm:'זרוע',line:'עד קו',wait:'המתנה',speed:'מהירות'};
-function renderSteps(){const st=run().steps||(run().steps=[]);$('#steps').innerHTML=st.length?st.map((s,i)=>`<div data-i="${i}"><b>${i+1}. ${STEPN[s.t]}</b>${STEPF[s.t].map(([k,l])=>`<label>${l} ${k=='p'?`<select data-k="p">${(s.t=='arm'?S.robot.motors:S.robot.sensors).map(o=>`<option${o.port==s.p?' selected':''}>${o.port}</option>`).join('')}</select>`:`<input type="number" data-k="${k}" value="${s[k]}">`}</label>`).join('')}<button class="x" data-a="up">▲</button><button class="x" data-a="del">✕</button></div>`).join(''):'<p class="note">עדיין אין צעדים.</p>'}
-$('#addStep').onclick=()=>{const t=$('#stepType').value,s={t};for(const[k,,v]of STEPF[t])s[k]=v;if(t=='arm')s.p=S.robot.motors[0]?.port||'C';if(t=='line')s.p=S.robot.sensors[0]?.port||'E';run().steps.push(s);save();renderSteps()};
-$('#steps').addEventListener('input',e=>{const d=e.target.closest('[data-i]'),k=e.target.dataset.k;if(!d||!k)return;const s=run().steps[+d.dataset.i];s[k]=k=='p'?e.target.value:+e.target.value;save()});
-$('#steps').addEventListener('click',e=>{const a=e.target.dataset.a,d=e.target.closest('[data-i]');if(!a||!d)return;const st=run().steps,i=+d.dataset.i;
- if(a=='del')st.splice(i,1);else if(i>0)[st[i-1],st[i]]=[st[i],st[i-1]];save();renderSteps()});
+/* code editor */
+const code=$('#code');
+function gutter(){const n=code.value.split('\n').length;let s='';for(let i=1;i<=n;i++)s+=i+'\n';$('#gut').textContent=s;$('#gut').scrollTop=code.scrollTop}
+code.addEventListener('input',()=>{run().code=code.value;save();gutter()});
+code.addEventListener('scroll',()=>{$('#gut').scrollTop=code.scrollTop});
+code.addEventListener('keydown',e=>{if(e.key=='Tab'){e.preventDefault();code.setRangeText('    ',code.selectionStart,code.selectionEnd,'end');run().code=code.value;save();gutter()}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key=='Enter'&&!$('#runBtn').disabled){e.preventDefault();doRun()}});
+function jumpLine(n){const lines=code.value.split('\n');let s=0;for(let i=0;i<n-1&&i<lines.length;i++)s+=lines[i].length+1;
+ $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t=='run'));$$('.pane').forEach(p=>p.classList.toggle('on',p.id=='p-run'));
+ code.focus();code.setSelectionRange(s,s+(lines[n-1]||'').length);code.scrollTop=Math.max(0,(n-4)*21);gutter()}
+$('#tplCode').onclick=()=>{code.value=run().code=TEMPLATE(S.robot);save();gutter()};
+$('#copyCode').onclick=async e=>{try{await navigator.clipboard.writeText(code.value);e.target.textContent='הועתק ✓'}catch(x){code.select();e.target.textContent='סמנו והעתיקו (Ctrl+C)'}setTimeout(()=>e.target.textContent='העתקת הקוד',1800)};
+
+/* step builder */
+const STEPF={straight:[['d','מ״מ',200]],turn:[['a','מעלות',90]],curve:[['r','רדיוס',150],['a','מעלות',90]],arm:[['p','פורט','D'],['v','מהירות',400],['a','מעלות',90]],
+ line:[['p','חיישן','B'],['th','סף',15],['v','מהירות',150]],wait:[['ms','מ״ש',500]],speed:[['v','מ״מ/ש׳',400]]};
+const STEPN={straight:'ישר',turn:'סיבוב',curve:'קשת',arm:'מנוע כלי',line:'עד קו',wait:'המתנה',speed:'מהירות'};
+function renderSteps(){const st=run().steps||(run().steps=[]);$('#steps').innerHTML=st.length?st.map((s,i)=>`<div data-i="${i}"><b>${i+1}. ${STEPN[s.t]}</b>${STEPF[s.t].map(([k,l])=>`<label>${l} ${k=='p'?`<select data-k="p">${(s.t=='arm'?S.robot.motors:S.robot.sensors.filter(x=>x.type=='color')).map(o=>`<option${o.port==s.p?' selected':''}>${o.port}</option>`).join('')}</select>`:`<input type="number" data-k="${k}" value="${s[k]}">`}</label>`).join('')}<button class="x" data-a="up" aria-label="למעלה">▲</button><button class="x" data-a="del" aria-label="מחיקה">✕</button></div>`).join(''):'<p class="note">עדיין אין צעדים.</p>'}
+$('#addStep').onclick=()=>{const t=$('#stepType').value,s={t};for(const[k,,v]of STEPF[t])s[k]=v;if(t=='arm')s.p=S.robot.motors[0]?.port||'D';if(t=='line')s.p=S.robot.sensors.find(x=>x.type=='color')?.port||'B';run().steps.push(s);save();renderSteps()};
+$('#steps').addEventListener('input',e=>{const d=e.target.closest('[data-i]'),k=e.target.dataset.k;if(!d||!k)return;run().steps[+d.dataset.i][k]=k=='p'?e.target.value:+e.target.value;save()});
+$('#steps').addEventListener('click',e=>{const a=e.target.dataset.a,d=e.target.closest('[data-i]');if(!a||!d)return;const st=run().steps,i=+d.dataset.i;if(a=='del')st.splice(i,1);else if(i>0)[st[i-1],st[i]]=[st[i],st[i-1]];save();renderSteps()});
 $('#genCode').onclick=()=>{const R=S.robot,st=run().steps;let c=`from pybricks.hubs import PrimeHub
 from pybricks.parameters import Axis, Direction, Port
 from pybricks.pupdevices import Motor, ColorSensor
@@ -407,39 +467,40 @@ hub = PrimeHub(top_side=Axis.Z, front_side=Axis.X)
 drive_base = DriveBase(Motor(Port.${R.left_port}, Direction.COUNTERCLOCKWISE), Motor(Port.${R.right_port}), ${R.wheel_d}, ${R.track})
 drive_base.use_gyro(True)
 `;const used=new Set();
- for(const s of st){if(s.t=='arm'&&!used.has('m'+s.p)){c+=`arm_${s.p.toLowerCase()} = Motor(Port.${s.p})\n`;used.add('m'+s.p)}if(s.t=='line'&&!used.has('s'+s.p)){c+=`color_${s.p.toLowerCase()} = ColorSensor(Port.${s.p})\n`;used.add('s'+s.p)}}
- c+='\n';for(const s of st){c+={straight:`drive_base.straight(${s.d})`,turn:`drive_base.turn(${s.a})`,curve:`drive_base.curve(${s.r}, ${s.a})`,arm:`arm_${(s.p||'c').toLowerCase()}.run_angle(${s.v}, ${s.a})`,
-  line:`drive_base.drive(${s.v}, 0)\nwhile color_${(s.p||'e').toLowerCase()}.reflection() > ${s.th}:\n    wait(5)\ndrive_base.stop()`,wait:`wait(${s.ms})`,speed:`drive_base.settings(straight_speed=${s.v})`}[s.t]+'\n'}
- $('#code').value=run().code=c;save()};
+ for(const s of st){if(s.t=='arm'&&!used.has('m'+s.p)){c+=`tool_${s.p.toLowerCase()} = Motor(Port.${s.p})\n`;used.add('m'+s.p)}if(s.t=='line'&&!used.has('s'+s.p)){c+=`color_${s.p.toLowerCase()} = ColorSensor(Port.${s.p})\n`;used.add('s'+s.p)}}
+ c+='\n';for(const s of st)c+={straight:`drive_base.straight(${s.d})`,turn:`drive_base.turn(${s.a})`,curve:`drive_base.curve(${s.r}, ${s.a})`,arm:`tool_${(s.p||'d').toLowerCase()}.run_angle(${s.v}, ${s.a})`,
+  line:`drive_base.drive(${s.v}, 0)\nwhile color_${(s.p||'b').toLowerCase()}.reflection() > ${s.th}:\n    wait(5)\ndrive_base.stop()`,wait:`wait(${s.ms})`,speed:`drive_base.settings(straight_speed=${s.v})`}[s.t]+'\n';
+ code.value=run().code=c;save();gutter()};
 
-/* ---------- robot panel ---------- */
-function renderRobot(){const R=S.robot;$$('[data-r]').forEach(el=>{const k=el.dataset.r;if(el.tagName=='SELECT'){el.innerHTML=PORTS.map(p=>`<option${p==R[k]?' selected':''}>${p}</option>`).join('')}else el.value=R[k]});
- $('#sens').innerHTML=R.sensors.map((s,i)=>`<div class="row" data-i="${i}"><select data-k="port">${PORTS.map(p=>`<option${p==s.port?' selected':''}>${p}</option>`).join('')}</select><select data-k="type"><option value="color"${s.type=='color'?' selected':''}>צבע</option><option value="ultra"${s.type=='ultra'?' selected':''}>מרחק</option></select><label>קדימה <input type="number" data-k="fx" value="${s.fx}"></label><label>צד <input type="number" data-k="fy" value="${s.fy}"></label><button class="x" data-del>✕</button></div>`).join('');
- $('#mots').innerHTML=R.motors.map((m,i)=>`<div class="row" data-i="${i}"><select data-k="port">${PORTS.map(p=>`<option${p==m.port?' selected':''}>${p}</option>`).join('')}</select><input data-k="name" value="${esc(m.name)}" style="width:7em"><label>מ־ <input type="number" data-k="min" value="${m.min<-1e8?'':m.min}" placeholder="—"></label><label>עד <input type="number" data-k="max" value="${m.max>1e8?'':m.max}" placeholder="—"></label><button class="x" data-del>✕</button></div>`).join('');
+/* ---------- robot tab ---------- */
+function renderRobot(){const R=S.robot;$$('[data-r]').forEach(el=>{const k=el.dataset.r;if(el.tagName=='SELECT')el.innerHTML=PORTS.map(p=>`<option${p==R[k]?' selected':''}>${p}</option>`).join('');else el.value=R[k]});
+ $('#sens').innerHTML=R.sensors.map((s,i)=>`<div class="row" data-i="${i}"><select data-k="port" aria-label="פורט">${PORTS.map(p=>`<option${p==s.port?' selected':''}>${p}</option>`).join('')}</select><select data-k="type" aria-label="סוג"><option value="color"${s.type=='color'?' selected':''}>צבע</option><option value="ultra"${s.type=='ultra'?' selected':''}>מרחק</option></select><label>קדימה <input type="number" data-k="fx" value="${s.fx}"></label><label>צד <input type="number" data-k="fy" value="${s.fy}"></label><button class="x" data-del aria-label="הסרה">✕</button></div>`).join('');
+ $('#mots').innerHTML=R.motors.map((m,i)=>`<div class="row" data-i="${i}"><select data-k="port" aria-label="פורט">${PORTS.map(p=>`<option${p==m.port?' selected':''}>${p}</option>`).join('')}</select><input data-k="name" value="${esc(m.name)}" style="width:8em" aria-label="שם"><label>מ־ <input type="number" data-k="min" value="${m.min<-1e8?'':m.min}"></label><label>עד <input type="number" data-k="max" value="${m.max>1e8?'':m.max}"></label><button class="x" data-del aria-label="הסרה">✕</button></div>`).join('');
  $('#noise').checked=S.noise!==false}
 $$('[data-r]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.r;S.robot[k]=el.tagName=='SELECT'?el.value:+el.value||0;save();draw()}));
-for(const [box,arr] of [['#sens','sensors'],['#mots','motors']]){
+for(const[box,arr]of[['#sens','sensors'],['#mots','motors']]){
  $(box).addEventListener('input',e=>{const d=e.target.closest('[data-i]'),k=e.target.dataset.k;if(!d||!k)return;const o=S.robot[arr][+d.dataset.i];let v=e.target.value;
-  if(['fx','fy'].includes(k))v=+v||0;if(k=='min')v=v===''?-1e9:+v;if(k=='max')v=v===''?1e9:+v;o[k]=v;save();draw()});
+  if(k=='fx'||k=='fy')v=+v||0;if(k=='min')v=v===''?-1e9:+v;if(k=='max')v=v===''?1e9:+v;o[k]=v;save();draw()});
  $(box).addEventListener('click',e=>{if(!e.target.hasAttribute('data-del'))return;S.robot[arr].splice(+e.target.closest('[data-i]').dataset.i,1);save();renderRobot();draw()})}
-$('#addSens').onclick=()=>{S.robot.sensors.push({port:'F',type:'color',fx:75,fy:30});save();renderRobot();draw()};
-$('#addMot').onclick=()=>{S.robot.motors.push({port:'D',name:'זרוע',min:-1e9,max:1e9});save();renderRobot()};
+$('#addSens').onclick=()=>{S.robot.sensors.push({port:'C',type:'color',fx:80,fy:0});save();renderRobot();draw()};
+$('#addMot').onclick=()=>{S.robot.motors.push({port:'C',name:'כלי',min:-1e9,max:1e9});save();renderRobot()};
 $('#noise').onchange=e=>{S.noise=e.target.checked;save()};
-$('#preset').onchange=e=>{const k=e.target.value;if(!k)return;S.robot=structuredClone(PRESETS[k]);save();renderRobot();draw();e.target.value=''};
+$('#preset').onchange=e=>{const k=e.target.value;if(!k)return;const oldT=TEMPLATE(S.robot);S.robot=structuredClone(PRESETS[k]);
+ for(const r of S.runs)if(r.code==oldT)r.code=TEMPLATE(S.robot);code.value=run().code;gutter();save();renderRobot();draw();e.target.value=''};
 
-/* ---------- arena panel ---------- */
+/* ---------- arena tab ---------- */
 function renderArena(){const a=S.arena;$('#walls').checked=a.walls;$('#solid').checked=a.solid!==false;$('#matw').value=a.mat_w;$('#math').value=a.mat_h;$('#homer').value=a.home_r;renderPins();
  $('#docks').innerHTML=Object.keys(DOCKN).map(d=>`<div class="row"><label>${DOCKN[d]} <select data-d="${d}">${[13,14,15].map(n=>`<option value="${n}"${a.docks[d]==n?' selected':''}>${n} ${DOCKM[n]}</option>`).join('')}</select></label></div>`).join('')}
-function renderPins(){$('#pins').innerHTML='<div class="scroll"><table><tr><td>דגם</td><td>x</td><td>y</td><td>רוחב</td><td>עומק</td><td>זווית</td></tr>'+S.models.map((m,i)=>`<tr data-i="${i}"><td>${esc(m.label)}</td>${['x','y','w','h','a'].map(k=>`<td><input type="number" data-k="${k}" value="${m[k]}" style="width:4.2em"></td>`).join('')}</tr>`).join('')+'</table></div>'}
+function renderPins(){$('#pins').innerHTML='<table><tr><th>דגם</th><th>x</th><th>y</th><th>רוחב</th><th>עומק</th><th>זווית</th></tr>'+S.models.map((m,i)=>`<tr data-i="${i}"><td>${esc(m.label)}</td>${['x','y','w','h','a'].map(k=>`<td><input type="number" data-k="${k}" value="${m[k]}" style="width:4.4em" aria-label="${k}"></td>`).join('')}</tr>`).join('')+'</table>'}
 $('#pins').addEventListener('input',e=>{const d=e.target.closest('[data-i]'),k=e.target.dataset.k;if(!d||!k)return;S.models[+d.dataset.i][k]=+e.target.value||0;save();draw()});
 $('#docks').addEventListener('change',e=>{const d=e.target.dataset.d,n=+e.target.value,a=S.arena.docks;const other=Object.keys(a).find(k=>k!=d&&a[k]==n);if(other)a[other]=a[d];a[d]=n;save();renderArena();renderScore();draw()});
 $('#walls').onchange=e=>{S.arena.walls=e.target.checked;save();draw()};
 $('#solid').onchange=e=>{S.arena.solid=e.target.checked;save()};
 for(const[id,k]of[['matw','mat_w'],['math','mat_h'],['homer','home_r']])$('#'+id).addEventListener('input',e=>{S.arena[k]=+e.target.value||S.arena[k];save();geo();draw()});
 $('#editPins').onchange=()=>{view=null;draw()};
-$('#expBtn').onclick=async()=>{const t=JSON.stringify({...S,runs:S.runs.map(r=>({...r,res:null}))});$('#io').value=t;try{await navigator.clipboard.writeText(t);$('#expBtn').textContent='הועתק ✓'}catch(e){$('#io').select()}setTimeout(()=>$('#expBtn').textContent='ייצוא',1500)};
-$('#impBtn').onclick=()=>{try{const j=JSON.parse($('#io').value);if(!j.robot||!j.runs)throw 0;S=j;S.cur=0;save();initAll();$('#io').value='יובא ✓'}catch(e){$('#io').value='הטקסט לא תקין – הדביקו טקסט שנוצר ב"ייצוא".'}};
-$('#resetBtn').onclick=e=>{if(e.target.dataset.sure){S=fresh();save();initAll();e.target.textContent='איפוס הכל';delete e.target.dataset.sure}else{e.target.dataset.sure=1;e.target.textContent='בטוחים? לחצו שוב'}};
+$('#expBtn').onclick=async()=>{const t=JSON.stringify({...S,runs:S.runs.map(r=>({...r,res:null}))});$('#io').value=t;try{await navigator.clipboard.writeText(t);$('#expBtn').textContent='הועתק ✓'}catch(e){$('#io').select();$('#expBtn').textContent='סמנו והעתיקו'}setTimeout(()=>$('#expBtn').textContent='ייצוא',1800)};
+$('#impBtn').onclick=()=>{try{const j=JSON.parse($('#io').value);if(!j.robot||!j.runs)throw 0;S=j;S.cur=0;save();initAll();$('#io').value='יובא ✓'}catch(e){$('#io').value='הטקסט לא תקין. מדביקים כאן טקסט שנוצר ב"ייצוא".'}};
+$('#resetBtn').onclick=e=>{if(e.target.dataset.sure){S=fresh();save();initAll();e.target.textContent='איפוס הכל';delete e.target.dataset.sure}else{e.target.dataset.sure=1;e.target.textContent='בטוח? לחצו שוב';setTimeout(()=>{delete e.target.dataset.sure;e.target.textContent='איפוס הכל'},3000)}};
 
 /* ---------- scoring ---------- */
 function scoreCalc(){const v=S.score,g=(i,k)=>v[i+k]||0;let tot=0;const per=[];
@@ -462,49 +523,85 @@ $('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* ---------- python ---------- */
 let py=null;
 function ready(){if(py&&LUM){py.globals.set('_LUMJ',LUM);py.globals.set('_COLJ',COL);py.runPython('_LUM=bytes(_LUMJ.to_py());_COL=bytes(_COLJ.to_py())');
- $('#py').textContent='מוכן ✓';$('#py').className='ok';['#runBtn','#scatterBtn','#matchBtn'].forEach(s=>$(s).disabled=false)}}
-(async()=>{try{py=await loadPyodide();const src=await (await fetch('sim.txt')).text();py.runPython(src);ready()}
- catch(e){$('#py').textContent='טעינת מנוע הפייתון נכשלה – בדקו חיבור לאינטרנט ורעננו.'}})();
+ $('#py').textContent='מוכן ✓';$('#py').className='ok';['#runBtn','#stabBtn','#matchBtn'].forEach(s=>$(s).disabled=false)}}
+(async()=>{try{py=await loadPyodide();const src=await(await fetch('sim.txt')).text();py.runPython(src);ready()}
+ catch(e){$('#py').textContent='טעינת מנוע הפייתון נכשלה. בודקים חיבור לאינטרנט ומרעננים את הדף.'}})();
 function cfgFor(r,seed,noise){return JSON.stringify({mat_w:S.arena.mat_w,mat_h:S.arena.mat_h,side:S.arena.side,walls:S.arena.walls,solid:S.arena.solid!==false,home_r:S.arena.home_r,time_limit:150,
  robot:S.robot,noise:{on:noise,seed},start:r.start,models:S.models})}
 function simulate(r,seed,noise){py.globals.set('CODE',r.code);py.globals.set('CFG',cfgFor(r,seed,noise));return JSON.parse(py.runPython('run_program(CODE,CFG,_LUM,_COL,1000,572)'))}
+function busy(t,fn){$('#py').textContent=t;$('#py').className='';['#runBtn','#stabBtn','#matchBtn'].forEach(s=>$(s).disabled=true);
+ setTimeout(()=>{try{fn()}catch(e){console.error(e)}finally{$('#py').textContent='מוכן ✓';$('#py').className='ok';['#runBtn','#stabBtn','#matchBtn'].forEach(s=>$(s).disabled=false)}},30)}
 
-/* ---------- run + playback ---------- */
-let playing=false,last=0;
-function show(res){view=res;run().res={t:res.t,home:res.home,status:res.status};
- const touch=[...new Set(res.events.filter(e=>e[1]=='touch').map(e=>e[2].replace('נגיעה בדגם ','')))];
- view.touch=S.models.filter(m=>touch.includes(m.label)).map(m=>m.key);
+/* ---------- results ---------- */
+let playing=false,last=0,errLine=0;
+function clearResults(){$('#res').innerHTML='';$('#errbox').classList.remove('on');$('#chartbox').hidden=true;
+ $('#log').innerHTML='<div class="empty">כאן יופיע יומן הריצה: נגיעות בדגמים, פגיעות בקיר, print מהקוד ושגיאות. לחיצה על שורה קופצת לרגע הזה.</div>'}
+function show(res,extra){view=res;const touch=[...new Set(res.events.filter(e=>e[1]=='touch').map(e=>e[3]))];view.touch=touch;
+ run().res={t:res.t,home:res.home,status:res.status,touch};save();
  $('#scrub').max=res.t;playT=0;$('#scrub').value=0;
- const sp=startOk();
- $('#res').innerHTML=[`<span class="pill">${res.t.toFixed(1)} שניות</span>`,
-  res.status=='error'?`<span class="pill b">שגיאה בקוד</span>`:res.status=='fall'?`<span class="pill b">נפל מהשולחן</span>`:res.status=='loop'?`<span class="pill b">לולאה תקועה</span>`:res.status=='time'?`<span class="pill w">נגמר הזמן</span>`:'',
-  `<span class="pill ${res.home?'g':'w'}">${res.home?'חזר הביתה':'נגמר מחוץ לבית (עצירה = אובדן אסימון דיוק)'}</span>`,
-  sp?'':`<span class="pill b">הרובוט לא כולו בתוך אזור השיגור בהתחלה</span>`,
-  touch.length?`<span class="pill">נגע ב: ${esc(touch.join(', '))}</span>`:''].join('');
+ const err=res.events.find(e=>e[1]=='error');errLine=0;
+ if(err){const m=/בשורה (\d+)/.exec(err[2]);errLine=m?+m[1]:0;$('#errtxt').textContent=err[2];$('#errJump').hidden=!errLine;$('#errbox').classList.add('on')}else $('#errbox').classList.remove('on');
+ const names=touch.map(k=>(S.models.find(m=>m.key==k)||{label:k}).label.split(' ')[0]);
+ $('#res').innerHTML=(extra||'')+[`<span class="pill">זמן הריצה: ${res.t.toFixed(1)} שניות</span>`,
+  res.status=='fall'?`<span class="pill b">הרובוט נפל מהשולחן</span>`:res.status=='loop'?`<span class="pill b">התוכנית נתקעה בלולאה</span>`:res.status=='time'?`<span class="pill w">נגמרו 2:30 – הריצה לא הסתיימה</span>`:'',
+  res.status=='error'?'':`<span class="pill ${res.home?'g':'w'}">${res.home?'חזר הביתה ✓':'נגמר מחוץ לבית (במקצה: עצירה בחוץ = אובדן אסימון דיוק)'}</span>`,
+  startOk()?'':`<span class="pill b">ההתחלה לא כולה בתוך אזור השיגור</span>`,
+  names.length?`<span class="pill">הגיע לדגמים: ${esc([...new Set(names)].join(', '))}</span>`:''].join('');
  $('#log').innerHTML=res.events.length?res.events.map(e=>`<div data-t="${e[0]}" class="${e[1]}"><span>${e[0].toFixed(2)}</span><span>${esc(e[2])}</span></div>`).join(''):'<div class="empty">אין אירועים מיוחדים בריצה הזו.</div>';
- renderRuns();playing=true;last=performance.now();requestAnimationFrame(tick)}
-function startOk(){const r=run(),R=S.robot,a=S.arena,cx=r.side=='L'?0:a.mat_w;const bk=-R.axle_back,fr=R.length-R.axle_back+R.attach_len,hw=Math.max(R.width,R.attach_len?R.attach_w:0)/2;
- return[[fr,-hw],[fr,hw],[bk,hw],[bk,-hw]].every(([f,s])=>{const[x,y]=rp(r.start.x,r.start.y,r.start.h,f,s);return y>=0&&Math.hypot(x-cx,y)<=a.home_r})}
+ renderRunSel();renderChips();
+ const hasColor=S.robot.sensors.some(s=>s.type=='color');$('#chartbox').hidden=!hasColor;
+ $('#lg').innerHTML=S.robot.sensors.map((s,i)=>s.type=='color'?`<span><i style="background:${LINE_COLS[i%4]}"></i>${s.port} ${s.fy<0?'(שמאל)':s.fy>0?'(ימין)':''}</span>`:'').join(' ');
+ playing=true;last=performance.now();requestAnimationFrame(tick)}
 function tick(now){if(!playing||!view)return;playT=Math.min(view.t,playT+(now-last)/1000*+$('#spd').value);last=now;setT();if(playT>=view.t)playing=false;else requestAnimationFrame(tick)}
-function setT(){$('#scrub').value=playT;$('#tm').textContent=playT.toFixed(1)+' s';if(!view)return;const f=frameAt(playT);
- $('#hud').textContent=Object.entries(f[4]||{}).map(([p,a])=>`${view.motors[p]||p}: ${a}°`).concat([`כיוון: ${Math.round(f[3]-run().start.h)}°`]).join('\n');draw()}
-$('#runBtn').onclick=()=>{$('#py').textContent='מריץ…';setTimeout(()=>{try{ghosts=[];show(simulate(run(),Date.now()%1e6,S.noise))}finally{$('#py').textContent='מוכן ✓'}},20)};
+function setT(){$('#scrub').value=playT;$('#tm').textContent=playT.toFixed(1)+' s';if(!view)return;const f=frameAt(playT);showRead(f);draw();drawChart()}
+function showRead(f){if(!f){$('#read').innerHTML='';return}
+ const cards=[`<div class="card"><small>כיוון (ג'ירו)</small><b>${Math.round(f[6])}°</b></div>`];
+ S.robot.sensors.forEach((s,i)=>{const v=f[5]&&f[5][i];if(v==null)return;
+  cards.push(s.type=='ultra'?`<div class="card"><small>חיישן מרחק ${s.port}</small><b>${v>=2000?'אין':(v/10).toFixed(1)+' ס״מ'}</b></div>`
+   :`<div class="card"><small>חיישן צבע ${s.port} ${s.fy<0?'(שמאל)':s.fy>0?'(ימין)':''}</small><b>${v[0]}</b> <span style="font-size:14px">${COLS[v[1]][0]}<span class="sw" style="background:${COLS[v[1]][1]}"></span></span></div>`)});
+ for(const[p,a]of Object.entries(f[4]||{}))cards.push(`<div class="card"><small>${esc(view.motors[p]||'מנוע '+p)}</small><b>${Math.round(a)}°</b></div>`);
+ $('#read').innerHTML=cards.join('')}
+const ch=$('#chart'),cx2=ch.getContext('2d');
+function drawChart(){if(!view||$('#chartbox').hidden)return;const W=ch.clientWidth,H=ch.clientHeight,dpr=devicePixelRatio||1;if(!W)return;ch.width=W*dpr;ch.height=H*dpr;cx2.setTransform(dpr,0,0,dpr,0,0);
+ cx2.clearRect(0,0,W,H);const T=Math.max(view.t,.1),pad=26,X=t=>pad+(W-pad-4)*t/T,Y=v=>4+(H-20)*(1-v/100);
+ const ink=getComputedStyle(document.body).color;cx2.font='11px Heebo';cx2.fillStyle=ink;cx2.globalAlpha=.6;
+ for(const v of[0,50,100]){cx2.fillText(String(v),2,Y(v)+4);cx2.fillRect(pad,Y(v),W-pad-4,1)}cx2.globalAlpha=1;
+ S.robot.sensors.forEach((s,i)=>{if(s.type!='color')return;cx2.strokeStyle=LINE_COLS[i%4];cx2.lineWidth=1.6;cx2.beginPath();let st=false;
+  for(const f of view.frames){const v=f[5]&&f[5][i];if(!v)continue;const x=X(f[0]),y=Y(v[0]);st?cx2.lineTo(x,y):cx2.moveTo(x,y);st=true}cx2.stroke()});
+ cx2.fillStyle='#e46ad9';cx2.fillRect(X(playT)-1,0,2,H-14);cx2.fillStyle=ink;cx2.globalAlpha=.7;cx2.fillText('0 s',pad,H-2);cx2.fillText(view.t.toFixed(1)+' s',W-40,H-2);cx2.globalAlpha=1}
+ch.addEventListener('click',e=>{if(!view)return;const r=ch.getBoundingClientRect(),pad=26;playing=false;playT=Math.max(0,Math.min(view.t,(e.clientX-r.left-pad)/(r.width-pad-4)*view.t));setT()});
+function doRun(){busy('מריץ…',()=>{ghosts=[];show(simulate(run(),Date.now()%1e6,S.noise!==false))})}
+$('#runBtn').onclick=doRun;
+$('#errJump').onclick=()=>{if(errLine)jumpLine(errLine)};
 $('#playBtn').onclick=()=>{if(!view)return;if(playT>=view.t)playT=0;playing=!playing;last=performance.now();if(playing)requestAnimationFrame(tick)};
 $('#scrub').addEventListener('input',e=>{playing=false;playT=+e.target.value;setT()});
 $('#log').addEventListener('click',e=>{const d=e.target.closest('[data-t]');if(d&&view){playing=false;playT=+d.dataset.t;setT()}});
-$('#clearBtn').onclick=()=>{ghosts=[];view=null;$('#hud').textContent='';draw()};
-$('#scatterBtn').onclick=()=>{$('#py').textContent='מריץ ×5…';setTimeout(()=>{const res=[1,2,3,4,5].map(s=>simulate(run(),s*7919,true));
- ghosts=res.map(r=>({frames:r.frames,col:'rgba(228,106,217,.7)'}));const E=res.map(r=>r.end);let d=0;for(const a of E)for(const b of E)d=Math.max(d,Math.hypot(a[0]-b[0],a[1]-b[1]));
- const hs=E.map(e=>e[2]),dh=Math.max(...hs)-Math.min(...hs);show(res[0]);
- $('#res').insertAdjacentHTML('afterbegin',`<span class="pill ${d<15?'g':d<40?'w':'b'}">פיזור נקודת הסיום: ${Math.round(d)} מ״מ · כיוון ${dh.toFixed(1)}°</span>`);$('#py').textContent='מוכן ✓'},20)};
-function matchSum(){const rs=S.runs,done=rs.filter(r=>r.res);if(!done.length)return;const T=rs.reduce((s,r)=>s+(r.res?r.res.t:0),0)+S.hand*(rs.length-1);
- const lost=rs.slice(0,-1).filter(r=>r.res&&!r.res.home).length,tok=Math.max(0,6-lost),miss=[...new Set(rs.flatMap(r=>r.miss))].length;
- $('#match').innerHTML=`<table><tr><td>זמן כולל (כולל החלפות)</td><td>${T.toFixed(1)} / 150 ש׳</td></tr><tr><td>ריצות שלא חזרו הביתה (לפני האחרונה)</td><td>${lost}</td></tr><tr><td>אסימוני דיוק צפויים</td><td>${tok} = ${TOK[tok]} נק׳</td></tr><tr><td>דגמים מתוכננים</td><td>${miss}</td></tr></table>${T>150?'<p class="note" style="color:var(--bad)">חורג מ־2:30 – צריך לקצר או לוותר על ריצה.</p>':''}`}
-$('#matchBtn').onclick=()=>{$('#py').textContent='מריץ את כל המקצה…';setTimeout(()=>{const keep=S.cur;let lastRes;ghosts=[];
- S.runs.forEach((r,i)=>{S.cur=i;const res=simulate(r,i+1,S.noise);r.res={t:res.t,home:res.home,status:res.status};ghosts.push({frames:res.frames,col:'rgba(245,197,24,.8)'});if(i==keep)lastRes=res});
- S.cur=keep;save();show(lastRes);matchSum();$('#py').textContent='מוכן ✓'},20)};
+$('#clearBtn').onclick=()=>{ghosts=[];view=null;showRead(null);clearResults();draw()};
+$('#stabBtn').onclick=()=>busy('בדיקת יציבות: 5 ריצות…',()=>{const res=[1,2,3,4,5].map(s=>simulate(run(),s*7919,true));
+ ghosts=res.map(r=>({frames:r.frames,col:'rgba(228,106,217,.75)'}));const E=res.map(r=>r.end);let d=0;for(const a of E)for(const b of E)d=Math.max(d,Math.hypot(a[0]-b[0],a[1]-b[1]));
+ const hs=E.map(e=>e[2]),dh=Math.max(...hs)-Math.min(...hs),cm=d/10;
+ const verdict=cm<1.5&&dh<3?['g','יציב מאוד']:cm<4&&dh<6?['w','סביר']:['b','לא יציב – כדאי ג\'ירו, מהירות נמוכה יותר או יישור מול קיר/קו'];
+ show(res[0],`<span class="pill ${verdict[0]}">בדיקת יציבות (5 ריצות): ${verdict[1]} · נקודת הסיום משתנה עד ${cm.toFixed(1)} ס״מ ו־${dh.toFixed(1)}°</span>`)});
 
-function initAll(){geo();$('#code').value=run().code;$('#hand').value=S.hand;renderRuns();renderSteps();renderRobot();renderArena();renderScore();matchSum();view=null;draw()}
+/* ---------- match ---------- */
+function matchSum(){const rs=S.runs;if(!rs.some(r=>r.res)){$('#match').innerHTML='<p class="note">עוד לא הורץ.</p>';return}
+ const T=rs.reduce((s,r)=>s+(r.res?r.res.t:0),0)+S.hand*(rs.length-1);
+ const lost=rs.slice(0,-1).filter(r=>r.res&&!r.res.home).length,tok=Math.max(0,6-lost);
+ const planned=new Set(rs.flatMap(r=>r.miss)),uncovered=CHIPS.filter(([c])=>!planned.has(c)).map(([,t])=>t);
+ const segs=rs.map((r,i)=>r.res?`<span style="width:${100*r.res.t/150}%;background:${['#3fe0c5','#e46ad9','#f5c518','#7aa2ff','#4ade80'][i%5]}" title="${esc(r.name)}">${i+1}</span>`+(i<rs.length-1?`<span style="width:${100*S.hand/150}%;background:#8a8a8a55"></span>`:''):'').join('');
+ $('#match').innerHTML=`<div class="tbar" aria-label="ציר זמן של המקצה">${segs}</div>
+ <p class="note">${T.toFixed(1)} מתוך 150 שניות${T>150?' – <b style="color:var(--bad)">חורג! צריך לקצר או לוותר על ריצה</b>':` – נשארו ${(150-T).toFixed(0)} שניות`}</p>
+ <table><tr><th>ריצה</th><th>זמן</th><th>חזר הביתה</th><th>משימות: הגיע / תכנן</th></tr>${rs.map((r,i)=>{const t=new Set(r.res?r.res.touch:[]),hit=r.miss.filter(c=>CHIPKEYS(c).some(k=>t.has(k))).length;
+  return`<tr><td>${i+1}. ${esc(r.name)}</td><td class="n">${r.res?r.res.t.toFixed(1):'—'}</td><td>${r.res?(r.res.home?'✓':(i==rs.length-1?'אחרונה':'✗')):'—'}</td><td class="n">${r.res?hit:'—'} / ${r.miss.length}</td></tr>`}).join('')}</table>
+ <p class="note">אסימוני דיוק צפויים: <b>${tok}</b> (${TOK[tok]} נקודות).</p>
+ <p class="note">${uncovered.length?'משימות שאף ריצה לא מתכננת: <b>'+esc(uncovered.join(', '))+'</b>':'כל המשימות מתוכננות באחת הריצות.'}</p>`}
+$('#hand').addEventListener('input',e=>{S.hand=+e.target.value||0;save();matchSum()});
+$('#matchBtn').onclick=()=>busy('מריץ את כל המקצה…',()=>{const keep=S.cur;let lastRes;ghosts=[];
+ S.runs.forEach((r,i)=>{const res=simulate(r,i+1,S.noise!==false);const touch=[...new Set(res.events.filter(e=>e[1]=='touch').map(e=>e[3]))];
+  r.res={t:res.t,home:res.home,status:res.status,touch};ghosts.push({frames:res.frames,col:['#3fe0c5','#e46ad9','#f5c518','#7aa2ff','#4ade80'][i%5]});if(i==keep)lastRes=res});
+ S.cur=keep;save();show(lastRes);ghosts=ghosts.filter((g,i)=>i!=keep);matchSum();draw()});
+
+function initAll(){geo();$('#hand').value=S.hand;code.value=run().code;gutter();renderRunSel();fillStart();renderChips();renderSteps();renderRobot();renderArena();renderScore();matchSum();view=null;draw()}
 initAll();
 }
 </script>

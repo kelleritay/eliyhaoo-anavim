@@ -47,6 +47,7 @@ class World:
         self.frames = []
         self.events = []
         self.contacts = set()
+        self.touched = set()
         self.blocked = False
         self.display = ""
         self.last_frame = -1
@@ -62,7 +63,8 @@ class World:
         if force or self.t - self.last_frame >= 0.02 - 1e-9:
             self.last_frame = self.t
             self.frames.append([round(self.t, 3), round(self.x, 1), round(self.y, 1), round(self.h, 2),
-                                {p: round(m.ang, 1) for p, m in self.motors.items() if not m.drive}])
+                                {p: round(m.ang, 1) for p, m in self.motors.items() if not m.drive},
+                                self.sense_all(), round(self.heading(), 1)])
 
     # ---------- geometry ----------
     def fwd(self):
@@ -131,8 +133,11 @@ class World:
             P = self.poly(nx, ny, nh)
             for m in self.cfg["models"]:
                 if m.get("solid", True) and poly_poly(P, m["_poly"]) and not poly_poly(self.poly(self.x, self.y, self.h), m["_poly"]):
-                    if not self.blocked:
-                        self.ev("wall", "נתקע בדגם " + m["label"])
+                    self.touch(m["key"])
+                    lb = getattr(self, "last_block", (None, -9))
+                    if not self.blocked and (lb[0] != m["key"] or self.t - lb[1] > 1.0):
+                        self.events.append([round(self.t, 2), "wall", "נתקע בדגם " + m["label"], m["key"]])
+                    self.last_block = (m["key"], self.t)
                     self.blocked = True
                     return
         self.blocked = False
@@ -149,10 +154,16 @@ class World:
         for m in self.cfg["models"]:
             if poly_poly(P, m["_poly"]):
                 now.add(m["key"])
-        for k in now - self.contacts:
-            m = next(mm for mm in self.cfg["models"] if mm["key"] == k)
-            self.ev("touch", "נגיעה בדגם " + m["label"])
+        for k in now - self.touched:
+            self.touch(k)
         self.contacts = now
+
+    def touch(self, k):
+        if k in self.touched:
+            return
+        self.touched.add(k)
+        m = next(mm for mm in self.cfg["models"] if mm["key"] == k)
+        self.events.append([round(self.t, 2), "touch", "הגיע לדגם " + m["label"], k])
 
     def step(self, dt=DT):
         if self.t >= self.limit:
@@ -212,19 +223,46 @@ class World:
             refl += self.rng.randint(-2, 2)
         return max(0, min(100, refl)), self.col[i]
 
+    def sample_raw(self, fx, fy):
+        wx, wy = self.to_world(fx, fy)
+        if not (0 <= wx < self.mw and 0 <= wy < self.mh):
+            return 15, 0
+        gx = min(max(int(wx / self.mw * self.gw), 0), self.gw - 1)
+        gy = min(max(int((self.mh - wy) / self.mh * self.gh), 0), self.gh - 1)
+        i = gy * self.gw + gx
+        return 6 + self.lum[i] * 94 // 255, self.col[i]
+
+    def sense_all(self):
+        out = []
+        for s_ in self.R.get("sensors", []):
+            if s_.get("type") == "ultra":
+                out.append(self.ray(s_["fx"], s_["fy"]))
+            else:
+                r, c = self.sample_raw(s_["fx"], s_["fy"])
+                out.append([r, c])
+        return out
+
     def ray(self, fx, fy):
         ox, oy = self.to_world(fx, fy)
         dx, dy = self.fwd()
-        d = 0.0
-        while d < 2000:
-            px, py = ox + dx * d, oy + dy * d
-            if self.walls and (px < -self.side or px > self.mw + self.side or py < 0 or py > self.mh):
-                return int(d)
-            for m in self.cfg["models"]:
-                if point_in(m["_poly"], px, py):
-                    return int(d)
-            d += 4
-        return 2000
+        best = 2000.0
+        segs = []
+        if self.walls:
+            x0, x1, y0, y1 = -self.side, self.mw + self.side, 0, self.mh
+            segs += [((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))]
+        for m in self.cfg["models"]:
+            P = m["_poly"]
+            segs += [(P[i], P[(i + 1) % len(P)]) for i in range(len(P))]
+        for (ax, ay), (bx, by) in segs:
+            ex, ey = bx - ax, by - ay
+            den = dx * ey - dy * ex
+            if abs(den) < 1e-9:
+                continue
+            t = ((ax - ox) * ey - (ay - oy) * ex) / den
+            u = ((ax - ox) * dy - (ay - oy) * dx) / den
+            if 0 < t < best and 0 <= u <= 1:
+                best = t
+        return int(best)
 
     def heading(self):
         return self.h - self.cfg["start"]["h"] + self.gyro_bias * self.t - self.imu_off
