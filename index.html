@@ -110,6 +110,12 @@ td:last-child{text-align:left;font-family:'JetBrains Mono',monospace;white-space
   </div>
 
   <section class="pane on" id="p-runs">
+    <h3>איך מתחילים</h3>
+    <ol class="note" style="font-size:14px;padding-inline-start:1.2em;margin:4px 0 10px">
+      <li>בלשונית <b>רובוט</b> בוחרים את הרובוט שלכם ומתקנים את קוטר הגלגל והמרחק בין הגלגלים.</li>
+      <li>בלשונית <b>קוד</b> מדביקים את הקוד מאפליקציית Pybricks. בבלוקים מעתיקים את הקוד שהאפליקציה מציגה.</li>
+      <li>גוררים את הרובוט לנקודת ההתחלה ולוחצים <b>▶ הרצה</b>. <b>×5 פיזור</b> מראה כמה הריצה יציבה.</li>
+    </ol>
     <h3>תוכנית המקצה</h3>
     <p class="note">כל ריצה = שיגור אחד מאזור שיגור. גררו את הרובוט על השולחן כדי לקבוע נקודת התחלה, וגררו את הנקודה הסגולה שלפניו כדי לסובב.</p>
     <div class="runs" id="runs"></div>
@@ -142,6 +148,9 @@ td:last-child{text-align:left;font-family:'JetBrains Mono',monospace;white-space
   </section>
 
   <section class="pane" id="p-robot">
+    <h3>רובוט מוכן</h3>
+    <div class="row"><select id="preset" aria-label="רובוט מוכן"><option value="">— לבחור —</option><option value="adb">Advanced Driving Base (רובוט התחרות של LEGO)</option><option value="db">Driving Base (בסיס ה-SPIKE הבסיסי)</option></select></div>
+    <p class="note">המידות והפורטים של הדגמים הרשמיים של LEGO. רובוט שבניתם בעצמכם: בוחרים את הקרוב ביותר ומתקנים את המידות למטה.</p>
     <h3>מידות (מ״מ)</h3>
     <div class="row"><label>אורך <input type="number" data-r="length"></label><label>רוחב <input type="number" data-r="width"></label></div>
     <div class="row"><label>מהסרן לגב <input type="number" data-r="axle_back"></label></div>
@@ -236,7 +245,8 @@ const SC=[
 const TOK=[0,10,15,25,35,50,50];
 
 /* ---------- state ---------- */
-const TEMPLATE=r=>`from pybricks.hubs import PrimeHub
+const TEMPLATE=r=>{const cs=r.sensors.find(x=>x.type=='color'),cv=cs?'color_'+cs.port.toLowerCase():null,m=r.motors[0],mv=m?'tool_'+m.port.toLowerCase():null;
+return `from pybricks.hubs import PrimeHub
 from pybricks.parameters import Axis, Direction, Port, Stop
 from pybricks.pupdevices import Motor, ColorSensor
 from pybricks.robotics import DriveBase
@@ -245,7 +255,7 @@ from pybricks.tools import wait
 hub = PrimeHub(top_side=Axis.Z, front_side=Axis.X)
 left_motor = Motor(Port.${r.left_port}, Direction.COUNTERCLOCKWISE)
 right_motor = Motor(Port.${r.right_port})
-${r.motors.map(m=>`arm_${m.port.toLowerCase()} = Motor(Port.${m.port})`).join('\n')}
+${r.motors.map(m=>`tool_${m.port.toLowerCase()} = Motor(Port.${m.port})`).join('\n')}
 ${r.sensors.filter(s=>s.type=='color').map(s=>`color_${s.port.toLowerCase()} = ColorSensor(Port.${s.port})`).join('\n')}
 drive_base = DriveBase(left_motor, right_motor, ${r.wheel_d}, ${r.track})
 drive_base.use_gyro(True)
@@ -254,29 +264,34 @@ drive_base.settings(straight_speed=400)
 # ריצה לדוגמה: יציאה מהבית, סיבוב, נסיעה עד הקו השחור (הקו העליון משמאל) וחזרה
 drive_base.straight(250)
 drive_base.turn(40)
-drive_base.reset()
+${cv?`drive_base.reset()
 drive_base.drive(150, 0)
 dark = 0  # כמה קריאות כהות ברצף - כדי לא לעצור על צל של עץ
 while dark < 3:
-    dark = dark + 1 if color_e.reflection() < 15 else 0
+    dark = dark + 1 if ${cv}.reflection() < 15 else 0
     wait(5)
 drive_base.stop()
 d = drive_base.distance()
-print("עצרתי על כהה אחרי", d, "מ״מ")
-arm_c.run_angle(400, 90)
-arm_c.run_angle(400, -90)
+print("עצרתי על כהה אחרי", d, "מ״מ")`:`d = 400
+drive_base.straight(d)`}
+${mv?`${mv}.run_angle(400, 90)
+${mv}.run_angle(400, -90)`:''}
 drive_base.straight(-d)
 drive_base.turn(-40)
 drive_base.straight(-250)
-`;
+`};
+const PRESETS={
+ adb:{name:'Advanced Driving Base (רובוט התחרות של LEGO)',length:196,width:192,axle_back:80,wheel_d:88,track:144.8,attach_len:0,attach_w:150,left_port:'A',right_port:'E',
+  sensors:[{port:'B',type:'color',fx:104,fy:-32},{port:'F',type:'color',fx:104,fy:32}],motors:[{port:'D',name:'כלי קדמי D',min:-1e9,max:1e9},{port:'C',name:'כלי אחורי C',min:-1e9,max:1e9}]},
+ db:{name:'Driving Base (בסיס ה-SPIKE הבסיסי)',length:128,width:168,axle_back:68,wheel_d:56,track:112,attach_len:0,attach_w:120,left_port:'C',right_port:'D',
+  sensors:[{port:'B',type:'color',fx:48,fy:40},{port:'F',type:'ultra',fx:21,fy:0}],motors:[{port:'E',name:'זרוע E',min:-35,max:100}]}};
 const DEF={
- robot:{length:180,width:150,axle_back:55,wheel_d:56,track:112,attach_len:0,attach_w:120,left_port:'A',right_port:'B',
-  sensors:[{port:'E',type:'color',fx:75,fy:0}],motors:[{port:'C',name:'זרוע C',min:-30,max:200},{port:'D',name:'זרוע D',min:-1e9,max:1e9}]},
+ robot:structuredClone(PRESETS.adb),
  arena:{walls:true,solid:true,mat_w:2000,mat_h:1143,side:181,home_r:480,docks:{mine:15,farm:13,city:14}},
- noise:false, models:MODELS.map(m=>({...m})), score:{}, hand:6, cur:0, runs:[]};
+ noise:true, models:MODELS.map(m=>({...m})), score:{}, hand:6, cur:0, runs:[]};
 let S;
-function load(){try{const j=JSON.parse(localStorage.getItem('bioglow-sim-v4'));if(j&&j.robot)return j}catch(e){}return null}
-function save(){try{localStorage.setItem('bioglow-sim-v4',JSON.stringify(S))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem('bioglow-sim-v5'));if(j&&j.robot)return j}catch(e){}return null}
+function save(){try{localStorage.setItem('bioglow-sim-v5',JSON.stringify(S))}catch(e){}}
 function fresh(){const s=structuredClone(DEF);s.runs=[{name:'ריצה 1',side:'L',start:{x:260,y:160,h:0},code:TEMPLATE(s.robot),steps:[],miss:['m03','m04'],res:null}];s.score={'16a':6};return s}
 S=load()||fresh();
 const run=()=>S.runs[S.cur];
@@ -401,7 +416,7 @@ drive_base.use_gyro(True)
 function renderRobot(){const R=S.robot;$$('[data-r]').forEach(el=>{const k=el.dataset.r;if(el.tagName=='SELECT'){el.innerHTML=PORTS.map(p=>`<option${p==R[k]?' selected':''}>${p}</option>`).join('')}else el.value=R[k]});
  $('#sens').innerHTML=R.sensors.map((s,i)=>`<div class="row" data-i="${i}"><select data-k="port">${PORTS.map(p=>`<option${p==s.port?' selected':''}>${p}</option>`).join('')}</select><select data-k="type"><option value="color"${s.type=='color'?' selected':''}>צבע</option><option value="ultra"${s.type=='ultra'?' selected':''}>מרחק</option></select><label>קדימה <input type="number" data-k="fx" value="${s.fx}"></label><label>צד <input type="number" data-k="fy" value="${s.fy}"></label><button class="x" data-del>✕</button></div>`).join('');
  $('#mots').innerHTML=R.motors.map((m,i)=>`<div class="row" data-i="${i}"><select data-k="port">${PORTS.map(p=>`<option${p==m.port?' selected':''}>${p}</option>`).join('')}</select><input data-k="name" value="${esc(m.name)}" style="width:7em"><label>מ־ <input type="number" data-k="min" value="${m.min<-1e8?'':m.min}" placeholder="—"></label><label>עד <input type="number" data-k="max" value="${m.max>1e8?'':m.max}" placeholder="—"></label><button class="x" data-del>✕</button></div>`).join('');
- $('#noise').checked=S.noise}
+ $('#noise').checked=S.noise!==false}
 $$('[data-r]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.r;S.robot[k]=el.tagName=='SELECT'?el.value:+el.value||0;save();draw()}));
 for(const [box,arr] of [['#sens','sensors'],['#mots','motors']]){
  $(box).addEventListener('input',e=>{const d=e.target.closest('[data-i]'),k=e.target.dataset.k;if(!d||!k)return;const o=S.robot[arr][+d.dataset.i];let v=e.target.value;
@@ -410,6 +425,7 @@ for(const [box,arr] of [['#sens','sensors'],['#mots','motors']]){
 $('#addSens').onclick=()=>{S.robot.sensors.push({port:'F',type:'color',fx:75,fy:30});save();renderRobot();draw()};
 $('#addMot').onclick=()=>{S.robot.motors.push({port:'D',name:'זרוע',min:-1e9,max:1e9});save();renderRobot()};
 $('#noise').onchange=e=>{S.noise=e.target.checked;save()};
+$('#preset').onchange=e=>{const k=e.target.value;if(!k)return;S.robot=structuredClone(PRESETS[k]);save();renderRobot();draw();e.target.value=''};
 
 /* ---------- arena panel ---------- */
 function renderArena(){const a=S.arena;$('#walls').checked=a.walls;$('#solid').checked=a.solid!==false;$('#matw').value=a.mat_w;$('#math').value=a.mat_h;$('#homer').value=a.home_r;renderPins();

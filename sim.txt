@@ -332,6 +332,13 @@ class _Await:
         return self.__await__()
 
 
+def _void(v=None):
+    """Return value for commands that finish at once: awaitable in async programs (Pybricks Blocks code awaits them)."""
+    if ASYNC[0]:
+        return _Await(lambda: True, v)
+    return v
+
+
 def _action(start, done, wait=True, result=None):
     start()
     if ASYNC[0]:
@@ -478,6 +485,7 @@ class Motor:
 
     def reset_angle(self, angle=0):
         self.ang = angle
+        return _void()
 
     def run_angle(self, speed, rotation_angle, then=None, wait=True):
         def st():
@@ -513,6 +521,7 @@ class Motor:
         self.target = None
         self.free = True
         self.speed_v = speed
+        return _void()
 
     def run_until_stalled(self, speed, then=None, duty_limit=None):
         lim = self.hi if speed > 0 else self.lo
@@ -528,11 +537,12 @@ class Motor:
     def stop(self):
         self.free = False
         self.target = None
+        return _void()
 
     brake = stop
 
     def hold(self):
-        self.stop()
+        return self.stop()
 
     def track_target(self, target_angle):
         self.ang = min(max(target_angle, self.lo), self.hi)
@@ -579,6 +589,7 @@ class DriveBase:
             s["t_rate"] = abs(f(turn_rate))
         if turn_acceleration is not None:
             s["t_acc"] = abs(f(turn_acceleration))
+        return _void()
 
     def _prof(self, kind, Q, sgn, v, a, **kw):
         def st():
@@ -611,9 +622,11 @@ class DriveBase:
 
     def drive(self, speed, turn_rate):
         W.dcmd = dict(kind="vel", v=speed, w=turn_rate)
+        return _void()
 
     def stop(self):
         W.dcmd = None
+        return _void()
 
     brake = stop
 
@@ -626,6 +639,7 @@ class DriveBase:
     def reset(self, distance=0, angle=0):
         W.enc_d = distance
         W.enc_a = angle
+        return _void()
 
     def state(self):
         v = W.dcmd["v"] if W.dcmd and W.dcmd["kind"] == "vel" else 0
@@ -639,6 +653,7 @@ class DriveBase:
 
     def use_gyro(self, use_gyro):
         W.use_gyro = bool(use_gyro)
+        return _void()
 
     def __getattr__(self, k):
         return _dummy("DriveBase." + k)
@@ -726,6 +741,7 @@ class _IMU:
 
     def reset_heading(self, angle=0):
         W.imu_off = W.heading() + W.imu_off - angle
+        return _void()
 
     def tilt(self):
         return (0, 0)
@@ -747,15 +763,16 @@ class _Display:
     def _show(self, v):
         W.display = str(v)
         W.ev("disp", "תצוגה: %s" % v)
+        return _void()
 
     def text(self, text, on=500, off=50):
-        self._show(text)
+        return self._show(text)
 
     def number(self, number):
-        self._show(number)
+        return self._show(number)
 
     def char(self, char):
-        self._show(char)
+        return self._show(char)
 
     def __getattr__(self, k):
         return _dummy("display." + k)
@@ -800,7 +817,7 @@ class _Quiet:
     def __getattr__(self, k):
         if k.startswith("__"):
             raise AttributeError(k)
-        return lambda *a, **kw: None
+        return lambda *a, **kw: _void()
 
 
 class _Out:
