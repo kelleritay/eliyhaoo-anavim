@@ -608,7 +608,7 @@ class DriveBase:
                 m.drive = True
         W.R["left_port"] = getattr(left_motor, "port", "A")
         if abs(wheel_diameter - W.R["wheel_d"]) > 0.5 or abs(axle_track - W.R["track"]) > 0.5:
-            W.ev("info", "שימו לב: בקוד wheel=%s track=%s, בהגדרות הרובוט %s / %s" %
+            W.ev("error", "שימו לב: בקוד DriveBase(..., %s, %s) אבל בלשונית רובוט הגלגל %s והמרחק בין הגלגלים %s. הסימולציה מתנהגת כמו רובוט אמיתי עם המספרים הלא נכונים. כדאי שיהיו זהים." %
                  (wheel_diameter, axle_track, W.R["wheel_d"], W.R["track"]))
         # program values drive encoder conversion; real geometry comes from robot settings
         W.k_dist *= W.R["wheel_d"] / wheel_diameter

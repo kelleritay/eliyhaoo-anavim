@@ -196,9 +196,26 @@ td.n{text-align:left;font-family:'JetBrains Mono',monospace;white-space:nowrap}
   </section>
 
   <section class="pane" id="p-robot">
-    <h3>רובוט מוכן</h3>
-    <div class="row"><select id="preset" aria-label="רובוט מוכן"><option value="">בחירת רובוט מוכן…</option><option value="adb">Advanced Driving Base (רובוט התחרות של LEGO)</option><option value="db">Driving Base (בסיס ה-SPIKE הבסיסי)</option></select></div>
-    <p class="note">המידות והפורטים של הרובוטים הרשמיים של LEGO. בניתם רובוט משלכם? בוחרים את הקרוב ביותר ומתקנים למטה. הכי חשוב: קוטר הגלגל והמרחק בין הגלגלים.</p>
+    <h3>איזה רובוט?</h3>
+    <div class="row"><span class="seg" role="group" aria-label="סוג רובוט"><button id="modeStd" aria-pressed="true">רובוט SPIKE רגיל</button><button id="modeCus" aria-pressed="false">הרובוט שלנו (מותאם)</button></span></div>
+    <div id="stdBox">
+      <div class="card" style="margin:8px 0">
+        <p style="margin:0 0 6px"><b>רובוט SPIKE רגיל</b>: מומלץ להתחיל ממנו.</p>
+        <table>
+          <tr><td>גלגלים</td><td>56 מ״מ</td></tr>
+          <tr><td>מרחק בין הגלגלים</td><td>112 מ״מ</td></tr>
+          <tr><td>מבנה</td><td>Driving Base של LEGO, ‏128×168 מ״מ</td></tr>
+          <tr><td>מנועי גלגלים</td><td>שמאל C · ימין D</td></tr>
+          <tr><td>חיישנים</td><td>צבע B (מלפנים מימין) · מרחק F (מלפנים)</td></tr>
+          <tr><td>מנוע כלי</td><td>E (זרוע)</td></tr>
+        </table>
+        <p class="note" style="margin-bottom:0">הגלגלים הם הגלגלים שמגיעים בערכת SPIKE Prime. בקוד: <code dir="ltr">DriveBase(left_motor, right_motor, 56, 112)</code></p>
+      </div>
+      <p class="note">הרובוט שלכם בנוי אחרת, למשל עם פורטים אחרים, חיישן נוסף או גלגלים גדולים? עוברים ל"הרובוט שלנו".</p>
+    </div>
+    <div id="cusBox" hidden>
+    <div class="row"><label>להתחיל מ: <select id="preset" aria-label="להתחיל מרובוט מוכן"><option value="">בחירה…</option><option value="db">רובוט SPIKE רגיל (גלגלים 56 מ״מ)</option><option value="adb">Advanced Driving Base (גלגלים 88 מ״מ מערכת ההרחבה)</option></select></label></div>
+    <p class="note">משנים רק מה ששונה ברובוט שלכם. הכי חשוב: קוטר הגלגל והמרחק בין הגלגלים, למדוד עם סרגל.</p>
     <h3>מידות (מ״מ)</h3>
     <div class="row"><label>קוטר גלגל <input type="number" data-r="wheel_d" step="0.1"></label><label>מרחק בין הגלגלים <input type="number" data-r="track" step="0.1"></label></div>
     <div class="row"><label>אורך <input type="number" data-r="length"></label><label>רוחב <input type="number" data-r="width"></label><label>מציר הגלגלים לגב <input type="number" data-r="axle_back"></label></div>
@@ -210,6 +227,7 @@ td.n{text-align:left;font-family:'JetBrains Mono',monospace;white-space:nowrap}
     <h3>מנועי כלים</h3>
     <p class="note">גבול מכני: הזווית שבה הכלי נעצר כי הוא פוגע במשהו. אפשר להשאיר ריק.</p>
     <div id="mots"></div><button id="addMot">+ מנוע</button>
+    </div>
     <h3>כמו רובוט אמיתי</h3>
     <div class="row"><label><input type="checkbox" id="noise"> סטיות קטנות כמו במציאות (מומלץ)</label></div>
     <p class="note">החלקת גלגלים, סיבובים לא מושלמים ומיקום התחלה שזז במילימטר-שניים. בלי <code>use_gyro(True)</code> הרובוט יסטה, ועם ג'ירו כמעט לא, בדיוק כמו ברובוט האמיתי.</p>
@@ -298,6 +316,7 @@ const PRESETS={
   sensors:[{port:'B',type:'color',fx:104,fy:-32},{port:'F',type:'color',fx:104,fy:32}],motors:[{port:'D',name:'כלי קדמי D',min:-1e9,max:1e9},{port:'C',name:'כלי אחורי C',min:-1e9,max:1e9}]},
  db:{name:'Driving Base (בסיס ה-SPIKE הבסיסי)',length:128,width:168,axle_back:68,wheel_d:56,track:112,attach_len:0,attach_w:120,left_port:'C',right_port:'D',
   sensors:[{port:'B',type:'color',fx:48,fy:40},{port:'F',type:'ultra',fx:21,fy:0}],motors:[{port:'E',name:'זרוע E',min:-35,max:100}]}};
+const STD=PRESETS.db;
 const TEMPLATE=r=>{const cs=r.sensors.find(x=>x.type=='color'),cv=cs?'color_'+cs.port.toLowerCase():null,m=r.motors[0],mv=m?'tool_'+m.port.toLowerCase():null;
 return `from pybricks.hubs import PrimeHub
 from pybricks.parameters import Axis, Direction, Port, Stop
@@ -337,11 +356,14 @@ drive_base.straight(-250)
 /* ---------- state ---------- */
 const KEY='bioglow-sim-v6';
 const startFor=(side)=>side=='L'?{x:260,y:160,h:0}:{x:S.arena.mat_w-260,y:160,h:0};
-function fresh(){const robot=structuredClone(PRESETS.adb);return{robot,arena:{walls:true,solid:true,mat_w:2000,mat_h:1143,side:181,home_r:480,docks:{mine:15,farm:13,city:14}},
+function fresh(){const robot=structuredClone(STD);return{robot,robotMode:'std',custom:structuredClone(STD),arena:{walls:true,solid:true,mat_w:2000,mat_h:1143,side:181,home_r:480,docks:{mine:15,farm:13,city:14}},
  noise:true,models:MODELS.map(m=>({...m})),score:{'16a':6},hand:6,cur:0,
  runs:[{name:'ריצה 1',side:'L',start:{x:260,y:160,h:0},code:TEMPLATE(robot),steps:[],miss:[],res:null}]}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.robot||!S.runs)S=fresh();
+function norm(){if(!S.robotMode){const old=S.robot,oldT=TEMPLATE(old);S.custom=old;S.robotMode='std';S.robot=structuredClone(STD);for(const r of S.runs)if(r.code==oldT)r.code=TEMPLATE(S.robot)}
+ else if(S.robotMode=='custom'){S.custom=S.custom||S.robot;S.robot=S.custom}else S.robot=structuredClone(STD)}
+norm();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const run=()=>S.runs[S.cur];
 
@@ -394,7 +416,7 @@ function robot(x,y,h,handle,sens){const R=S.robot,bk=-R.axle_back,fr=R.length-R.
  const fs=Math.max(10,Math.min(13,30*SCL));
  R.sensors.forEach((s,i)=>{const[sx,sy]=C(s.fx,s.fy),[a,b]=P(sx,sy),v=sens?sens[i]:null;
   if(s.type=='ultra'){if(v!=null){const[ex,ey]=rp(sx,sy,h,v,0),[c,d]=P(ex,ey);ctx.setLineDash([5,4]);ctx.strokeStyle='#f5c518';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([]);
-    ctx.beginPath();ctx.arc(c,d,4,0,7);ctx.fillStyle='#f5c518';ctx.fill();label(s.port+' '+(v>=2000?'—':(v/10).toFixed(1)+' ס״מ'),c,d-14,'#000c','#f5c518',fs)}
+    ctx.beginPath();ctx.arc(c,d,4,0,7);ctx.fillStyle='#f5c518';ctx.fill();label(s.port+' '+(v>=2000?'—':(v/10).toFixed(1)+' ס״מ'),Math.min(Math.max(c,40),VW-40),Math.min(Math.max(d-14,fs),VH-fs),'#000c','#f5c518',fs)}
    ctx.beginPath();ctx.arc(a,b,Math.max(4,9*SCL),0,7);ctx.fillStyle='#f5c518';ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.stroke();return}
   ctx.beginPath();ctx.arc(a,b,Math.max(5,11*SCL),0,7);ctx.fillStyle=v?COLS[v[1]][1]:'#3fe0c5';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=v?'#3fe0c5':'#000';ctx.stroke();
   if(v){const side=s.fy<0?-1:s.fy>0?1:0;const[lx,ly]=P(...C(s.fx+40,s.fy+side*55));label(s.port+' '+v[0],lx,ly,'#000c','#3fe0c5',fs)}});
@@ -476,8 +498,12 @@ drive_base.use_gyro(True)
 function renderRobot(){const R=S.robot;$$('[data-r]').forEach(el=>{const k=el.dataset.r;if(el.tagName=='SELECT')el.innerHTML=PORTS.map(p=>`<option${p==R[k]?' selected':''}>${p}</option>`).join('');else el.value=R[k]});
  $('#sens').innerHTML=R.sensors.map((s,i)=>`<div class="row" data-i="${i}"><select data-k="port" aria-label="פורט">${PORTS.map(p=>`<option${p==s.port?' selected':''}>${p}</option>`).join('')}</select><select data-k="type" aria-label="סוג"><option value="color"${s.type=='color'?' selected':''}>צבע</option><option value="ultra"${s.type=='ultra'?' selected':''}>מרחק</option></select><label>קדימה <input type="number" data-k="fx" value="${s.fx}"></label><label>צד <input type="number" data-k="fy" value="${s.fy}"></label><button class="x" data-del aria-label="הסרה">✕</button></div>`).join('');
  $('#mots').innerHTML=R.motors.map((m,i)=>`<div class="row" data-i="${i}"><select data-k="port" aria-label="פורט">${PORTS.map(p=>`<option${p==m.port?' selected':''}>${p}</option>`).join('')}</select><input data-k="name" value="${esc(m.name)}" style="width:8em" aria-label="שם"><label>מ־ <input type="number" data-k="min" value="${m.min<-1e8?'':m.min}"></label><label>עד <input type="number" data-k="max" value="${m.max>1e8?'':m.max}"></label><button class="x" data-del aria-label="הסרה">✕</button></div>`).join('');
- $('#noise').checked=S.noise!==false}
-$$('[data-r]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.r;S.robot[k]=el.tagName=='SELECT'?el.value:+el.value||0;save();draw()}));
+ $('#noise').checked=S.noise!==false;
+ const cus=S.robotMode=='custom';$('#modeStd').setAttribute('aria-pressed',!cus);$('#modeCus').setAttribute('aria-pressed',cus);$('#stdBox').hidden=cus;$('#cusBox').hidden=!cus}
+function setRobot(nr){const oldT=TEMPLATE(S.robot);S.robot=nr;for(const r of S.runs)if(r.code==oldT)r.code=TEMPLATE(S.robot);code.value=run().code;gutter();save();renderRobot();renderSteps();draw()}
+$('#modeStd').onclick=()=>{S.robotMode='std';setRobot(structuredClone(STD))};
+$('#modeCus').onclick=()=>{S.robotMode='custom';if(!S.custom)S.custom=structuredClone(STD);setRobot(S.custom)};
+$$('[data-r]').forEach(el=>el.addEventListener('input',()=>{const k=el.dataset.r,oldT=TEMPLATE(S.robot);S.robot[k]=el.tagName=='SELECT'?el.value:+el.value||0;for(const r of S.runs)if(r.code==oldT)r.code=TEMPLATE(S.robot);if(code.value!=run().code){code.value=run().code;gutter()}save();draw()}));
 for(const[box,arr]of[['#sens','sensors'],['#mots','motors']]){
  $(box).addEventListener('input',e=>{const d=e.target.closest('[data-i]'),k=e.target.dataset.k;if(!d||!k)return;const o=S.robot[arr][+d.dataset.i];let v=e.target.value;
   if(k=='fx'||k=='fy')v=+v||0;if(k=='min')v=v===''?-1e9:+v;if(k=='max')v=v===''?1e9:+v;o[k]=v;save();draw()});
@@ -485,8 +511,7 @@ for(const[box,arr]of[['#sens','sensors'],['#mots','motors']]){
 $('#addSens').onclick=()=>{S.robot.sensors.push({port:'C',type:'color',fx:80,fy:0});save();renderRobot();draw()};
 $('#addMot').onclick=()=>{S.robot.motors.push({port:'C',name:'כלי',min:-1e9,max:1e9});save();renderRobot()};
 $('#noise').onchange=e=>{S.noise=e.target.checked;save()};
-$('#preset').onchange=e=>{const k=e.target.value;if(!k)return;const oldT=TEMPLATE(S.robot);S.robot=structuredClone(PRESETS[k]);
- for(const r of S.runs)if(r.code==oldT)r.code=TEMPLATE(S.robot);code.value=run().code;gutter();save();renderRobot();draw();e.target.value=''};
+$('#preset').onchange=e=>{const k=e.target.value;if(!k)return;S.custom=structuredClone(PRESETS[k]);setRobot(S.custom);e.target.value=''};
 
 /* ---------- arena tab ---------- */
 function renderArena(){const a=S.arena;$('#walls').checked=a.walls;$('#solid').checked=a.solid!==false;$('#matw').value=a.mat_w;$('#math').value=a.mat_h;$('#homer').value=a.home_r;renderPins();
@@ -499,7 +524,7 @@ $('#solid').onchange=e=>{S.arena.solid=e.target.checked;save()};
 for(const[id,k]of[['matw','mat_w'],['math','mat_h'],['homer','home_r']])$('#'+id).addEventListener('input',e=>{S.arena[k]=+e.target.value||S.arena[k];save();geo();draw()});
 $('#editPins').onchange=()=>{view=null;draw()};
 $('#expBtn').onclick=async()=>{const t=JSON.stringify({...S,runs:S.runs.map(r=>({...r,res:null}))});$('#io').value=t;try{await navigator.clipboard.writeText(t);$('#expBtn').textContent='הועתק ✓'}catch(e){$('#io').select();$('#expBtn').textContent='סמנו והעתיקו'}setTimeout(()=>$('#expBtn').textContent='ייצוא',1800)};
-$('#impBtn').onclick=()=>{try{const j=JSON.parse($('#io').value);if(!j.robot||!j.runs)throw 0;S=j;S.cur=0;save();initAll();$('#io').value='יובא ✓'}catch(e){$('#io').value='הטקסט לא תקין. מדביקים כאן טקסט שנוצר ב"ייצוא".'}};
+$('#impBtn').onclick=()=>{try{const j=JSON.parse($('#io').value);if(!j.robot||!j.runs)throw 0;S=j;S.cur=0;norm();save();initAll();$('#io').value='יובא ✓'}catch(e){$('#io').value='הטקסט לא תקין. מדביקים כאן טקסט שנוצר ב"ייצוא".'}};
 $('#resetBtn').onclick=e=>{if(e.target.dataset.sure){S=fresh();save();initAll();e.target.textContent='איפוס הכל';delete e.target.dataset.sure}else{e.target.dataset.sure=1;e.target.textContent='בטוח? לחצו שוב';setTimeout(()=>{delete e.target.dataset.sure;e.target.textContent='איפוס הכל'},3000)}};
 
 /* ---------- scoring ---------- */
